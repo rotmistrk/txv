@@ -8,6 +8,7 @@ use crate::editor::keymap::Keymap;
 use crate::editor::motions::word_at;
 use crate::editor::EditorAction;
 use crate::view::delegate::EditorViewDelegate;
+use crate::view::key_state::KeyState;
 
 impl<D: EditorViewDelegate> EditorView<D> {
     pub(super) fn handle_impl(&mut self, event: &Event) -> HandleResult {
@@ -50,7 +51,10 @@ impl<D: EditorViewDelegate> EditorView<D> {
     }
 
     fn handle_key(&mut self, key: KeyEvent) -> HandleResult {
-        if let Some(result) = self.delegate.on_key_pre(&key, &mut self.editor) {
+        let before = KeyState::of(&self.editor);
+        let pre = self.delegate.on_key_pre(&key, &mut self.editor);
+        self.report_delegate_changes(&before);
+        if let Some(result) = pre {
             return result;
         }
         let old_mode = self.editor.mode();
@@ -84,6 +88,30 @@ impl<D: EditorViewDelegate> EditorView<D> {
 
         self.group.mark_dirty();
         HandleResult::Consumed
+    }
+
+    /// A delegate that handles a key itself may edit the text or move the
+    /// cursor. Tell the rest of the app what the editor would have told it:
+    /// the text changed (autosave, language server), the cursor moved, the
+    /// mode changed; and keep the cursor on screen.
+    fn report_delegate_changes(&mut self, before: &KeyState) {
+        let after = KeyState::of(&self.editor);
+        if after == *before {
+            return;
+        }
+        if after.revision != before.revision {
+            let changed = EditorAction::ContentChanged;
+            self.process_action(&changed);
+            self.delegate.on_action_post(&changed, &self.editor);
+        }
+        self.ensure_cursor_visible();
+        if after.mode != before.mode {
+            self.delegate.on_mode_changed(before.mode, after.mode, &self.editor);
+        }
+        if (after.line, after.col) != (before.line, before.col) {
+            self.delegate.on_cursor_moved(&self.editor);
+        }
+        self.group.mark_dirty();
     }
 
     fn is_search_command(cmd: &Command) -> bool {

@@ -10,6 +10,9 @@ pub mod draw;
 mod handle;
 mod handle_cmdline;
 mod highlight_range;
+#[cfg(test)]
+mod key_hook_tests;
+mod key_state;
 mod layout_cell;
 #[cfg(test)]
 mod layout_tests;
