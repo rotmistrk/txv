@@ -2,6 +2,7 @@
 
 pub mod chars;
 pub mod gutter;
+mod layout;
 mod line_draw;
 pub mod rainbow;
 pub mod sticky;
@@ -24,6 +25,8 @@ pub struct DrawParams {
     pub(crate) avail: usize,
     pub(crate) scroll: usize,
     pub(crate) h_off: usize,
+    /// Rows of the first line's layout hidden above the view.
+    pub(crate) row_skip: usize,
     pub(crate) tab_width: usize,
     pub(crate) wrap: bool,
     pub(crate) matchparen_pos: Option<(usize, usize)>,
@@ -31,7 +34,13 @@ pub struct DrawParams {
 }
 
 /// Compute draw parameters from editor state and delegate.
-pub fn build_draw_params<D: EditorViewDelegate>(editor: &Editor, delegate: &D, w: u16, h: u16) -> DrawParams {
+pub fn build_draw_params<D: EditorViewDelegate>(
+    editor: &Editor,
+    delegate: &D,
+    w: u16,
+    h: u16,
+    row_skip: usize,
+) -> DrawParams {
     let gutter_w = compute_gutter_width(editor, delegate);
     let wrap = editor.options().wrap();
     let scroll = editor.viewport_scroll();
@@ -53,6 +62,7 @@ pub fn build_draw_params<D: EditorViewDelegate>(editor: &Editor, delegate: &D, w
         } else {
             editor.h_scroll()
         },
+        row_skip,
         tab_width: editor.options().tab_width(),
         wrap,
         matchparen_pos,
@@ -78,6 +88,7 @@ pub fn draw_editor<D: EditorViewDelegate>(
     delegate: &D,
     hl_cache: &mut HighlightCache,
     highlighter: &Highlighter,
+    row_skip: usize,
 ) {
     let w = buf.width();
     let h = buf.height();
@@ -86,7 +97,7 @@ pub fn draw_editor<D: EditorViewDelegate>(
     }
 
     buf.fill(' ', Style::default());
-    let params = build_draw_params(editor, delegate, w, h);
+    let params = build_draw_params(editor, delegate, w, h, row_skip);
     let total_lines = editor.buf().line_count();
     let viewport_end = (params.scroll + h as usize).min(total_lines);
     let spans = highlight_viewport(editor, hl_cache, highlighter, params.scroll, viewport_end);
@@ -113,6 +124,16 @@ fn draw_viewport_lines<D: EditorViewDelegate>(
     let mut line_idx = params.scroll;
     while row < params.h as usize && line_idx < viewport_end {
         gutter::draw_gutter(buf, editor, delegate, line_idx, row as u16, params);
+        if let Some(layout) = delegate.line_layout(editor, line_idx, params.avail) {
+            let skip = if line_idx == params.scroll {
+                params.row_skip
+            } else {
+                0
+            };
+            row = layout::draw_line_layout(buf, &layout, row, skip, params);
+            line_idx += 1;
+            continue;
+        }
         let line_spans = spans.get(line_idx - params.scroll).map(|s| s.as_slice()).unwrap_or(&[]);
         let end_row = chars::draw_line_chars(buf, editor, delegate, line_idx, row, params, line_spans);
         row = end_row + 1;
@@ -157,12 +178,14 @@ impl<D: EditorViewDelegate> EditorView<D> {
     }
 
     pub(super) fn draw_impl(&mut self) {
+        let hidden = self.hidden_rows();
         draw_editor(
             self.group.buffer_mut(),
             &self.editor,
             &self.delegate,
             &mut self.hl_cache,
             &self.highlighter,
+            hidden,
         );
     }
 }

@@ -59,3 +59,32 @@ fn empty_buffer() {
     assert_eq!(pt.len(), 0);
     assert_eq!(pt.line_count(), 1);
 }
+
+#[test]
+fn revision_changes_on_every_edit_undo_and_redo() {
+    let mut buf = PieceTable::from_text("| a | b |\n|---|---|\n| 1 | 2 |\n");
+    let mut seen = vec![buf.revision()];
+    buf.insert(0, "x");
+    seen.push(buf.revision());
+    buf.delete(0, 1);
+    seen.push(buf.revision());
+    assert!(buf.undo());
+    seen.push(buf.revision());
+    assert!(buf.redo());
+    seen.push(buf.revision());
+    let mut unique = seen.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), seen.len(), "every step has its own revision: {seen:?}");
+}
+
+#[test]
+fn revision_is_stable_without_edits_and_unique_across_buffers() {
+    let a = PieceTable::from_text("same text");
+    let b = PieceTable::from_text("same text");
+    assert_eq!(a.revision(), a.revision());
+    assert_ne!(a.revision(), b.revision(), "a replaced buffer never reuses a revision");
+    let _ = a.content();
+    let _ = a.line(0);
+    assert_eq!(a.revision(), a.revision(), "reading does not change it");
+}

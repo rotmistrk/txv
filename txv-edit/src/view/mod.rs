@@ -10,13 +10,20 @@ pub mod draw;
 mod handle;
 mod handle_cmdline;
 mod highlight_range;
+mod layout_cell;
+#[cfg(test)]
+mod layout_tests;
 mod line_decoration;
+mod line_layout;
+mod scroll;
 
 use std::path::{Path, PathBuf};
 
 use txv_core::prelude::*;
 
 pub use delegate::{EditorViewDelegate, NullDelegate};
+pub use layout_cell::LayoutCell;
+pub use line_layout::LineLayout;
 
 use crate::editor::keymap::EditorMode;
 use crate::editor::Editor;
@@ -46,6 +53,10 @@ pub struct EditorView<D: EditorViewDelegate = NullDelegate> {
     match_count: usize,
     /// Tick counter for delegate.on_tick().
     tick_count: u64,
+    /// Rows of the top line hidden above the view, for a delegate-drawn line
+    /// taller than the view: (line, rows). Valid only while that line is
+    /// the scroll line.
+    row_offset: (usize, usize),
 }
 
 impl Default for EditorView<NullDelegate> {
@@ -82,6 +93,7 @@ impl EditorView<NullDelegate> {
             cmdline_prefix: ':',
             match_count: 0,
             tick_count: 0,
+            row_offset: (usize::MAX, 0),
         };
         view.group.set_title(file_title(path));
         Ok(view)
@@ -102,6 +114,7 @@ impl<D: EditorViewDelegate> EditorView<D> {
             cmdline_prefix: ':',
             match_count: 0,
             tick_count: 0,
+            row_offset: (usize::MAX, 0),
         }
     }
 
@@ -151,6 +164,17 @@ impl<D: EditorViewDelegate> EditorView<D> {
 
     pub fn buffer_mut(&mut self) -> &mut txv_core::prelude::Buffer {
         self.group.buffer_mut()
+    }
+
+    /// Rows of the scroll line hidden above the view (0 unless it is taller
+    /// than the view and the cursor is far down in it).
+    pub(super) fn hidden_rows(&self) -> usize {
+        let (line, rows) = self.row_offset;
+        if line == self.editor.viewport_scroll() {
+            rows
+        } else {
+            0
+        }
     }
 
     fn content_height(&self) -> u16 {

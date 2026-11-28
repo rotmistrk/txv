@@ -2,12 +2,22 @@
 
 mod ops;
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use super::edit_record::EditRecord;
 use super::line_index::LineIndex;
 use super::undo::UndoHistory;
 
 mod piece;
 pub(in crate::buffer) use piece::{Piece, Source};
+
+/// Source of buffer revisions. One counter for every buffer, so a revision
+/// never repeats, even when a view replaces its buffer with a new one.
+static NEXT_REVISION: AtomicU64 = AtomicU64::new(1);
+
+fn next_revision() -> u64 {
+    NEXT_REVISION.fetch_add(1, Ordering::Relaxed)
+}
 
 /// Piece table text buffer.
 pub struct PieceTable {
@@ -18,6 +28,7 @@ pub struct PieceTable {
     history: UndoHistory,
     modified: bool,
     grouping: bool,
+    revision: u64,
     pub(crate) file_path: Option<String>,
 }
 
@@ -37,6 +48,7 @@ impl PieceTable {
             history: UndoHistory::new(),
             modified: false,
             grouping: false,
+            revision: next_revision(),
             file_path: None,
         }
     }
@@ -59,6 +71,7 @@ impl PieceTable {
             history: UndoHistory::new(),
             modified: false,
             grouping: false,
+            revision: next_revision(),
             file_path: None,
         }
     }
@@ -135,6 +148,7 @@ impl PieceTable {
         self.insert_piece_at(offset, new_piece);
         self.rebuild_line_index();
         self.modified = true;
+        self.revision = next_revision();
     }
 
     pub fn delete(&mut self, start: usize, end: usize) {
@@ -145,6 +159,7 @@ impl PieceTable {
         self.delete_range_internal(start, end);
         self.rebuild_line_index();
         self.modified = true;
+        self.revision = next_revision();
     }
 
     pub fn insert_at(&mut self, line: usize, col: usize, text: &str) {
@@ -186,6 +201,7 @@ impl PieceTable {
             self.pieces = prev.pieces;
             self.line_index.line_starts = prev.line_starts;
             self.modified = true;
+            self.revision = next_revision();
             true
         } else {
             false
@@ -201,10 +217,17 @@ impl PieceTable {
             self.pieces = next.pieces;
             self.line_index.line_starts = next.line_starts;
             self.modified = true;
+            self.revision = next_revision();
             true
         } else {
             false
         }
+    }
+
+    /// Changes on every edit, undo and redo, and differs between buffers.
+    /// For caching things computed from the text.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     pub fn is_modified(&self) -> bool {

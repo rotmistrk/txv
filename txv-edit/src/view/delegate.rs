@@ -11,6 +11,7 @@ use crate::editor::{Editor, EditorAction};
 
 pub use super::highlight_range::{CursorRender, HighlightRange};
 pub use super::line_decoration::{DecorationStyle, LineDecoration};
+pub use super::line_layout::LineLayout;
 
 /// Delegate trait for app-specific extensions. All methods have default no-ops.
 pub trait EditorViewDelegate: Send {
@@ -140,6 +141,20 @@ pub trait EditorViewDelegate: Send {
     }
     fn drain_broadcasts(&mut self) -> Vec<(u16, Option<Box<dyn Any + Send>>)> {
         vec![]
+    }
+
+    /// True when this delegate may draw some lines itself (`line_layout`).
+    /// The view then sizes every line by its rows when it scrolls, even
+    /// with `nowrap`.
+    fn has_line_layouts(&self) -> bool {
+        false
+    }
+
+    /// The screen rows for buffer line `line` in `avail` text columns, or
+    /// None to draw the line as usual. Called often (every draw, scroll and
+    /// cursor placement), so cache what is expensive.
+    fn line_layout(&self, _editor: &Editor, _line: usize, _avail: usize) -> Option<LineLayout> {
+        None
     }
 
     /// Transform a character before rendering. Used for display-only remapping.

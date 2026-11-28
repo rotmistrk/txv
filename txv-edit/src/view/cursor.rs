@@ -26,45 +26,55 @@ impl<D: EditorViewDelegate> EditorView<D> {
             return None;
         }
         let sticky_h = sticky_line_count(&self.editor);
-        let y = self.compute_cursor_y(line, scroll, gw, sticky_h)?;
-        let x = if self.editor.options().wrap() {
-            let avail = self.group.bounds().w().saturating_sub(gw) as usize;
-            if avail == 0 {
-                gw
-            } else {
-                gw + (col % avail) as u16
+        let avail = self.group.bounds().w().saturating_sub(gw) as usize;
+        let laid_out = self.delegate_cursor(line, avail);
+        let y = self.compute_cursor_y(line, scroll, avail, sticky_h, laid_out)?;
+        let x = match laid_out {
+            Some((_, cx)) => gw + cx as u16,
+            None if self.editor.options().wrap() => {
+                if avail == 0 {
+                    gw
+                } else {
+                    gw + (col % avail) as u16
+                }
             }
-        } else {
-            gw + (col.saturating_sub(self.editor.h_scroll())) as u16
+            None => gw + (col.saturating_sub(self.editor.h_scroll())) as u16,
         };
         let shape = self.cursor_shape(mode)?;
         Some(CursorRequest::new(x, y, shape))
     }
 
-    fn compute_cursor_y(&self, line: usize, scroll: usize, gw: u16, sticky_h: u16) -> Option<u16> {
-        if self.editor.options().wrap() {
-            let avail = self.group.bounds().w().saturating_sub(gw) as usize;
-            if avail == 0 {
-                return None;
-            }
-            let tw = self.editor.options().tab_width();
-            let mut vrow = 0u16;
-            for i in scroll..line {
-                let l = self.editor.buf().line(i).unwrap_or_default();
-                let w = display_width(&l, tw) as usize;
-                vrow += if w == 0 {
-                    1
-                } else {
-                    w.div_ceil(avail) as u16
-                };
-            }
-            // Add wrapped row within current line
-            let col = self.editor.cursor_col();
-            vrow += (col / avail) as u16;
-            Some(vrow + sticky_h)
-        } else {
-            Some((line - scroll) as u16 + sticky_h)
+    /// (row, x) of the cursor inside a delegate-drawn cursor line.
+    fn delegate_cursor(&self, line: usize, avail: usize) -> Option<(usize, usize)> {
+        if !self.delegate.has_line_layouts() {
+            return None;
         }
+        self.delegate.line_layout(&self.editor, line, avail)?.cursor()
+    }
+
+    fn compute_cursor_y(
+        &self,
+        line: usize,
+        scroll: usize,
+        avail: usize,
+        sticky_h: u16,
+        laid_out: Option<(usize, usize)>,
+    ) -> Option<u16> {
+        let rows_aware = self.editor.options().wrap() || self.delegate.has_line_layouts();
+        if !rows_aware {
+            return Some((line - scroll) as u16 + sticky_h);
+        }
+        if avail == 0 {
+            return None;
+        }
+        let above: usize = (scroll..line).map(|i| self.wrapped_line_height(i, avail)).sum();
+        let within = match laid_out {
+            Some((row, _)) => row,
+            None if self.editor.options().wrap() => self.editor.cursor_col() / avail,
+            None => 0,
+        };
+        let hidden = self.hidden_rows();
+        Some((above + within).saturating_sub(hidden) as u16 + sticky_h)
     }
 
     fn cursor_shape(&self, mode: EditorMode) -> Option<CursorShape> {
