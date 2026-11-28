@@ -27,6 +27,16 @@ impl VimKeymap {
         }
     }
 
+    /// True while a multi-key command is half typed (`d`, `g`, `"x`).
+    pub fn has_pending_key(&self) -> bool {
+        self.pending.is_some() || self.pending_register.is_some()
+    }
+
+    /// The count typed so far (`12` of `12j`), without using it up.
+    pub fn peek_count(&self) -> Option<usize> {
+        self.pending_count
+    }
+
     pub fn count(&mut self) -> usize {
         self.pending_count.take().unwrap_or(1)
     }

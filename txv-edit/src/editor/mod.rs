@@ -22,6 +22,8 @@ mod execute;
 pub mod highlight_state;
 mod indent;
 pub mod keymap;
+#[cfg(test)]
+mod keymap_pending_tests;
 pub mod keymap_vim;
 mod keymap_vim_modes;
 #[cfg(test)]
