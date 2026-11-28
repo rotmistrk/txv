@@ -15,14 +15,7 @@ impl Editor {
     pub(super) fn dispatch(&mut self, cmd: Command) -> EditorAction {
         match cmd {
             Command::Noop => EditorAction::None,
-            Command::MoveLeft | Command::MoveRight | Command::MoveUp | Command::MoveDown
-            | Command::MoveWordForward | Command::MoveWordBackward | Command::MoveWordEnd
-            | Command::MoveLineStart | Command::MoveLineEnd | Command::MoveFirstNonBlank
-            | Command::MoveFileStart | Command::MoveFileEnd | Command::GotoLine(_)
-            | Command::HalfPageDown | Command::HalfPageUp | Command::PageDown | Command::PageUp
-            | Command::MatchBracket | Command::FindChar(_) | Command::FindCharBack(_)
-            | Command::TillChar(_) | Command::TillCharBack(_) | Command::RepeatFind
-            | Command::RepeatFindReverse => self.dispatch_motion(cmd),
+            motion if motion.is_motion() => self.dispatch_motion(motion),
             Command::ExCommand(ref input) => self.execute_ex(input.clone()),
             Command::Save => EditorAction::SaveRequested,
             Command::CloseBuffer => EditorAction::CloseRequested,

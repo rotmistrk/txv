@@ -41,6 +41,20 @@ impl VimKeymap {
             }
             return Command::Noop;
         }
+        if let Some(cmd) = self.try_numeric_prefix(key) {
+            return cmd;
+        }
+        let cmd = self.visual_command(key);
+        // A count only repeats motions: `5j` and `120G` move the selection's
+        // end, but `3d` must not delete three times (the first delete ends
+        // the selection).
+        if !cmd.is_motion() {
+            self.pending_count = None;
+        }
+        cmd
+    }
+
+    fn visual_command(&mut self, key: &KeyEvent) -> Command {
         match key.code() {
             KeyCode::Esc => Command::ExitVisual,
             KeyCode::Char('h') | KeyCode::Left => Command::MoveLeft,
@@ -53,7 +67,10 @@ impl VimKeymap {
             KeyCode::Char('$') => Command::MoveLineEnd,
             KeyCode::Char('0') => Command::MoveLineStart,
             KeyCode::Char('^') => Command::MoveFirstNonBlank,
-            KeyCode::Char('G') => Command::MoveFileEnd,
+            KeyCode::Char('G') => match self.pending_count.take() {
+                Some(n) => Command::GotoLine(n),
+                None => Command::MoveFileEnd,
+            },
             KeyCode::Char('g') => Command::MoveFileStart,
             KeyCode::PageDown => Command::PageDown,
             KeyCode::PageUp => Command::PageUp,

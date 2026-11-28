@@ -7,7 +7,7 @@ use super::keymap::{EditorMode, Keymap};
 
 pub struct VimKeymap {
     pub(super) pending: Option<char>,
-    pending_count: Option<usize>,
+    pub(super) pending_count: Option<usize>,
     /// Pending named register (set by `"x` prefix).
     pub(super) pending_register: Option<char>,
 }
@@ -66,7 +66,7 @@ impl VimKeymap {
         }
     }
 
-    fn try_numeric_prefix(&mut self, key: &KeyEvent) -> Option<Command> {
+    pub(super) fn try_numeric_prefix(&mut self, key: &KeyEvent) -> Option<Command> {
         if let KeyCode::Char(c @ '1'..='9') = key.code() {
             let digit = (c as usize) - ('0' as usize);
             self.pending_count = Some(self.pending_count.unwrap_or(0) * 10 + digit);

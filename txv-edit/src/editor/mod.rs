@@ -24,6 +24,8 @@ mod indent;
 pub mod keymap;
 pub mod keymap_vim;
 mod keymap_vim_modes;
+#[cfg(test)]
+mod keymap_visual_tests;
 pub mod motions;
 mod movement;
 pub mod options;
