@@ -48,3 +48,22 @@ fn a_count_is_visible_and_not_used_up_by_peeking() {
     assert_eq!(ed.keymap_mut().count(), 12);
     assert_eq!(ed.keymap().peek_count(), None);
 }
+
+#[test]
+fn place_cursor_forgets_the_column_vertical_moves_aimed_for() {
+    let mut ed = notes();
+    ed.set_cursor_col(15);
+    press(&mut ed, "j");
+    ed.place_cursor(5, 3);
+    press(&mut ed, "j");
+    assert_eq!((ed.cursor_line(), ed.cursor_col()), (6, 3));
+}
+
+#[test]
+fn place_cursor_stays_inside_the_text() {
+    let mut ed = notes();
+    ed.place_cursor(2, 500);
+    assert_eq!(ed.cursor_col(), "line 2: rotate the keys".len() - 1);
+    ed.place_cursor(900, 0);
+    assert_eq!(ed.cursor_line(), 39);
+}

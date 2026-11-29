@@ -239,6 +239,15 @@ impl Editor {
         self.h_scroll = 0;
     }
 
+    /// Put the cursor at (`line`, `col`), kept inside the text for the
+    /// current mode, and forget the column vertical moves were aiming for.
+    pub fn place_cursor(&mut self, line: usize, col: usize) {
+        self.cursor_line = line;
+        self.cursor_col = col;
+        self.desired_col = None;
+        self.clamp_cursor();
+    }
+
     pub fn clamp_col(&mut self) {
         let line_len = self.buf().line_len(self.cursor_line);
         let max = if self.mode == EditorMode::Insert || self.mode == EditorMode::Replace {
