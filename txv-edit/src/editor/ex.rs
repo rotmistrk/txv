@@ -46,6 +46,12 @@ pub enum ExCommand {
         end: usize,
     },
     FormatBuiltin(String),
+    /// `:w NAME` (`quit`: `:wq NAME` / `:x NAME`); `force`: `:w! NAME`.
+    WriteTo {
+        path: String,
+        force: bool,
+        quit: bool,
+    },
 }
 
 /// Parse a full ex command with range support. Returns ExCommand for complex ops.
@@ -111,6 +117,11 @@ fn dispatch_ex_cmd_id(
     visual_lines: Option<(usize, usize)>,
 ) -> Option<ExCommand> {
     use super::ex_commands::ExCmdId;
+    if matches!(cmd_id, ExCmdId::Write | ExCmdId::WriteQuit | ExCmdId::Exit) {
+        if let Some(write) = super::ex_write::parse_write_to(cmd_id, rest) {
+            return Some(write);
+        }
+    }
     match cmd_id {
         ExCmdId::Write => Some(ExCommand::Save),
         ExCmdId::Quit => Some(ExCommand::Quit),

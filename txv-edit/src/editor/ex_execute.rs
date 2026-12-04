@@ -48,6 +48,7 @@ impl Editor {
             ExCommand::Quit => self.handle_quit(),
             ExCommand::QuitForce => EditorAction::ForceCloseRequested,
             ExCommand::SaveQuit => EditorAction::SaveRequested,
+            ExCommand::WriteTo { path, force, quit } => EditorAction::WriteTo { path, force, quit },
             ExCommand::GotoLine(n) => {
                 self.goto_line(n);
                 EditorAction::CursorMoved

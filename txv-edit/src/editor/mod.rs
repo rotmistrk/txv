@@ -18,6 +18,9 @@ pub mod ex_commands;
 pub mod ex_complete;
 mod ex_execute;
 mod ex_execute_range;
+mod ex_write;
+#[cfg(test)]
+mod ex_write_tests;
 mod execute;
 pub mod highlight_state;
 mod indent;
@@ -62,6 +65,13 @@ pub enum EditorAction {
     CursorMoved,
     ContentChanged,
     SaveRequested,
+    /// `:w NAME`: write the buffer to NAME (`force`: replace it if it
+    /// exists; `quit`: close afterwards). The buffer keeps its file name.
+    WriteTo {
+        path: String,
+        force: bool,
+        quit: bool,
+    },
     CloseRequested,
     ForceCloseRequested,
     ModeChanged,
