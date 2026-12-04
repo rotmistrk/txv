@@ -6,6 +6,10 @@ use super::{TCell, TermBuf};
 impl TermBuf {
     /// Resize for live PTY: reflow scrollback + grid above cursor, clear cursor row (shell redraws).
     pub fn resize_simple(&mut self, cols: u16, rows: u16) {
+        self.resize_with_alt(cols, rows, Self::resize_simple_main);
+    }
+
+    fn resize_simple_main(&mut self, cols: u16, rows: u16) {
         let new_cols = cols as usize;
         let new_rows = rows as usize;
         let cursor_y = self.cursor_y as usize;
@@ -44,6 +48,10 @@ impl TermBuf {
 
     /// Resize the terminal buffer with reflow of soft-wrapped lines.
     pub fn resize(&mut self, cols: u16, rows: u16) {
+        self.resize_with_alt(cols, rows, Self::resize_main);
+    }
+
+    fn resize_main(&mut self, cols: u16, rows: u16) {
         let new_cols = cols as usize;
         let new_rows = rows as usize;
         let cursor_y = self.cursor_y as usize;

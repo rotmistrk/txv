@@ -4,6 +4,7 @@ use txv_core::cell::{Color, Style};
 use unicode_width::UnicodeWidthChar;
 
 use super::row::Row;
+use super::screen_switch::ScreenSwitch;
 use super::scrollback::Scrollback;
 use super::TCell;
 
@@ -24,6 +25,9 @@ pub(super) struct Performer<'a> {
     pub(crate) swallow_flag: &'a mut bool,
     pub(crate) osc_title: &'a mut Option<String>,
     pub(crate) scrollback: &'a mut Scrollback,
+    /// The alternate screen is shown: lines scrolled off are not history.
+    pub(crate) alt_screen: bool,
+    pub(crate) screen_switch: &'a mut Option<ScreenSwitch>,
 }
 
 impl Performer<'_> {
@@ -75,7 +79,7 @@ impl Performer<'_> {
         let bot = *self.scroll_bottom as usize;
         if top < bot && bot < self.cells.len() {
             // Save the line being pushed off (only when scrolling the full screen)
-            if top == 0 {
+            if top == 0 && !self.alt_screen {
                 self.scrollback.push(self.cells[0].clone());
             }
             self.cells[top..=bot].rotate_left(1);

@@ -1,5 +1,6 @@
 //! VTE Perform trait implementation — dispatches terminal escape sequences.
 
+use super::screen_switch::ScreenSwitch;
 use super::vte_handler::Performer;
 
 impl vte::Perform for Performer<'_> {
@@ -56,6 +57,12 @@ impl vte::Perform for Performer<'_> {
             ('r', []) => self.csi_set_scroll_region(p1, &ps),
             ('h', [b'?']) if p1 == 25 => *self.cursor_visible = true,
             ('l', [b'?']) if p1 == 25 => *self.cursor_visible = false,
+            ('h' | 'l', [b'?']) => {
+                let on = action == 'h';
+                if let Some(switch) = ps.iter().find_map(|m| ScreenSwitch::for_mode(*m, on)) {
+                    *self.screen_switch = Some(switch);
+                }
+            }
             ('s', []) => *self.saved_cursor = (*self.cursor_x, *self.cursor_y),
             ('u', []) => {
                 *self.cursor_x = self.saved_cursor.0;

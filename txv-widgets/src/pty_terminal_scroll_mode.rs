@@ -135,8 +135,21 @@ impl PtyTerminal {
         self.termbuf.scrollback_len() + self.termbuf.grid_rows() as usize
     }
 
-    /// PgUp/PgDn outside scroll mode in `App` mode: send them on.
+    /// PgUp/PgDn outside scroll mode go to the program in `App` mode, and
+    /// always while the program shows the alternate screen (a pager or an
+    /// editor pages itself).
     pub(crate) fn page_key_to_program(&self, key: &KeyEvent) -> bool {
-        self.page_keys() == PageKeys::App && matches!(key.code(), KeyCode::PageUp | KeyCode::PageDown)
+        let to_program = self.page_keys() == PageKeys::App || self.termbuf.alt_screen_active();
+        to_program && matches!(key.code(), KeyCode::PageUp | KeyCode::PageDown)
+    }
+
+    /// Whether programs may use the alternate screen (`terminal.alt-screen`).
+    pub fn set_alt_screen_enabled(&mut self, enabled: bool) {
+        self.termbuf.set_alt_screen_enabled(enabled);
+    }
+
+    /// True while the program shows the alternate screen.
+    pub fn alt_screen_active(&self) -> bool {
+        self.termbuf.alt_screen_active()
     }
 }

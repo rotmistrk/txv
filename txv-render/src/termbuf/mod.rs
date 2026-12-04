@@ -1,8 +1,10 @@
 //! TermBuf — VTE-driven virtual terminal emulator that renders to a Buffer.
 
+mod alt_screen;
 mod csi_helpers;
 mod resize;
 mod row;
+mod screen_switch;
 mod scrollback;
 pub(crate) mod tcell;
 mod vte_actions;
@@ -11,7 +13,9 @@ mod vte_handler;
 use txv_core::buffer::Buffer;
 use txv_core::cell::Style;
 
+use alt_screen::MainScreen;
 use row::Row;
+use screen_switch::ScreenSwitch;
 use scrollback::Scrollback;
 pub use tcell::TCell;
 use vte_handler::Performer;
@@ -38,6 +42,12 @@ pub struct TermBuf {
     /// Saw ESC while in swallow mode (next byte might be \).
     swallow_saw_esc: bool,
     scrollback: Scrollback,
+    /// The main screen while the alternate screen is shown.
+    main_screen: Option<MainScreen>,
+    /// Programs may switch to the alternate screen (default on).
+    alt_screen_enabled: bool,
+    /// A switch the parser asked for, applied after the current byte.
+    screen_switch: Option<ScreenSwitch>,
 }
 
 impl TermBuf {
@@ -65,6 +75,9 @@ impl TermBuf {
             swallow_until_st: false,
             swallow_saw_esc: false,
             scrollback: Scrollback::new(scrollback_limit),
+            main_screen: None,
+            alt_screen_enabled: true,
+            screen_switch: None,
         }
     }
 
@@ -90,8 +103,13 @@ impl TermBuf {
                 swallow_flag: &mut self.swallow_until_st,
                 osc_title: &mut self.osc_title,
                 scrollback: &mut self.scrollback,
+                alt_screen: self.main_screen.is_some(),
+                screen_switch: &mut self.screen_switch,
             };
             self.parser.advance(&mut performer, byte);
+            if let Some(switch) = self.screen_switch.take() {
+                self.apply_screen_switch(switch);
+            }
         }
     }
 
@@ -197,3 +215,7 @@ impl TermBuf {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "alt_screen_tests.rs"]
+mod alt_screen_tests;

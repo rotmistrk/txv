@@ -241,3 +241,18 @@ fn the_position_counts_lines_back_out_of_lines_kept() {
     assert_eq!(back, 2);
     assert_eq!(kept, 200 - ROWS as usize + 1, "lines that left the screen are kept");
 }
+
+#[test]
+fn page_keys_go_to_a_program_on_the_alt_screen_even_in_scroll_mode_setting() {
+    let mut term = terminal(3, 500);
+    output(&mut term, 0, 200);
+    term.termbuf.process(b"\x1b[?1049h");
+    press(&mut term, KeyCode::PageUp);
+    assert_eq!(term.scroll_position().0, 0, "the pager got PgUp");
+    term.termbuf.process(b"\x1b[?1049l");
+    press(&mut term, KeyCode::PageUp);
+    assert!(
+        term.scroll_position().0 > 0,
+        "back on the main screen PgUp scrolls (Scroll mode)"
+    );
+}
