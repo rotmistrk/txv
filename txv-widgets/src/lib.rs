@@ -39,6 +39,10 @@ pub mod mode_item;
 pub mod position_item;
 pub mod prefix_item;
 pub mod progress_bar;
+pub mod pty_page_keys;
+mod pty_scroll_mode;
+#[cfg(test)]
+mod pty_scroll_mode_tests;
 pub mod pty_session;
 pub mod pty_terminal;
 mod pty_terminal_handle;
@@ -46,6 +50,7 @@ mod pty_terminal_pin;
 #[cfg(test)]
 mod pty_terminal_pinned_scale_tests;
 mod pty_terminal_scroll;
+mod pty_terminal_scroll_mode;
 mod pty_terminal_spawn;
 #[cfg(test)]
 mod pty_terminal_tests;
@@ -99,6 +104,7 @@ pub use menu::Menu;
 pub use menu_item::MenuItem;
 pub use modal_key::ModalKey;
 pub use progress_bar::{ProgressBar, ProgressMode};
+pub use pty_page_keys::PageKeys;
 pub use pty_terminal::PtyTerminal;
 pub use scroll_view::ScrollView;
 pub use scrollbar::Scrollbar;

@@ -6,6 +6,7 @@ use std::path::Path;
 use txv_core::prelude::*;
 use txv_render::termbuf::TermBuf;
 
+use crate::pty_scroll_mode::ScrollMode;
 use crate::pty_session::PtySession;
 use crate::pty_terminal::PtyTerminal;
 
@@ -35,6 +36,7 @@ impl PtyTerminal {
             pinned_mode: false,
             pinned_bottom_hist: 0,
             cursor_area_lines: 3,
+            scroll_mode: ScrollMode::default(),
         })
     }
 
@@ -68,6 +70,7 @@ impl PtyTerminal {
             pinned_mode: false,
             pinned_bottom_hist: 0,
             cursor_area_lines: 3,
+            scroll_mode: ScrollMode::default(),
         })
     }
 
@@ -96,6 +99,7 @@ impl PtyTerminal {
             pinned_mode: false,
             pinned_bottom_hist: 0,
             cursor_area_lines: 3,
+            scroll_mode: ScrollMode::default(),
         })
     }
 

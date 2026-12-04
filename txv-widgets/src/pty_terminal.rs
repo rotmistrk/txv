@@ -5,6 +5,7 @@ use txv_core::event::Event;
 use txv_core::prelude::*;
 use txv_render::termbuf::TermBuf;
 
+use crate::pty_scroll_mode::ScrollMode;
 use crate::pty_session::PtySession;
 
 /// Terminal view backed by a real PTY process.
@@ -29,6 +30,8 @@ pub struct PtyTerminal {
     pub(crate) pinned_bottom_hist: usize,
     /// Number of lines to show at bottom for live cursor area (0 = simple freeze).
     pub(crate) cursor_area_lines: u16,
+    /// Scroll mode (toggled by the app) and what PgUp/PgDn do outside it.
+    pub(crate) scroll_mode: ScrollMode,
 }
 
 impl PtyTerminal {
@@ -58,9 +61,12 @@ impl PtyTerminal {
         };
         if let Some(data) = session.poll() {
             log::trace!("PTY data: {} bytes", data.len());
+            let history = self.termbuf.scrollback_len() + self.termbuf.scrollback_evicted();
             self.termbuf.process(&data);
+            let added = (self.termbuf.scrollback_len() + self.termbuf.scrollback_evicted()).saturating_sub(history);
+            self.scroll_mode_output(added);
 
-            if !self.pinned_mode {
+            if !self.pinned_mode && !self.scroll_mode.active {
                 self.scroll_offset = 0;
             }
             // Pinned mode: the pin is in history coordinates (pty_terminal_pin.rs), so it stays put

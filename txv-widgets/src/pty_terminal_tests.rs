@@ -3,6 +3,7 @@
 use txv_core::prelude::*;
 use txv_render::termbuf::TermBuf;
 
+use crate::pty_scroll_mode::ScrollMode;
 use crate::pty_terminal::PtyTerminal;
 
 /// Create a test terminal with no PTY (for scroll logic testing).
@@ -22,6 +23,7 @@ fn make_test_terminal(cols: u16, rows: u16, cursor_area: u16) -> PtyTerminal {
         pinned_mode: false,
         pinned_bottom_hist: 0,
         cursor_area_lines: cursor_area,
+        scroll_mode: ScrollMode::default(),
     }
 }
 

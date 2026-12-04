@@ -10,6 +10,7 @@
 use txv_core::prelude::*;
 use txv_render::termbuf::TermBuf;
 
+use crate::pty_scroll_mode::ScrollMode;
 use crate::pty_terminal::PtyTerminal;
 
 const COLS: u16 = 100;
@@ -36,6 +37,7 @@ fn make_terminal(scrollback: usize) -> PtyTerminal {
         pinned_mode: false,
         pinned_bottom_hist: 0,
         cursor_area_lines: CURSOR_AREA,
+        scroll_mode: ScrollMode::default(),
     };
     term.state.set_bounds(Rect::new(0, 0, COLS, ROWS));
     term

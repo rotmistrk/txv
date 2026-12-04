@@ -19,6 +19,15 @@ impl PtyTerminal {
     }
 
     pub(crate) fn handle_key(&mut self, key: &KeyEvent) -> HandleResult {
+        if self.scroll_mode.active {
+            if let Some(result) = self.handle_scroll_key(key) {
+                return result;
+            }
+            return self.send_key(key);
+        }
+        if self.page_key_to_program(key) {
+            return self.send_key(key);
+        }
         // Page keys work even when exited (for reviewing scrollback)
         if key.code() == KeyCode::PageUp {
             return self.scroll_up_page();
@@ -31,7 +40,11 @@ impl PtyTerminal {
             self.exit_pinned();
             self.state.mark_dirty();
         }
-        // Don't send keys to exited terminal
+        self.send_key(key)
+    }
+
+    /// Send `key` to the program (nothing once it has exited).
+    fn send_key(&mut self, key: &KeyEvent) -> HandleResult {
         if self.exited {
             return HandleResult::Consumed;
         }
@@ -43,11 +56,6 @@ impl PtyTerminal {
         } else {
             HandleResult::Ignored
         }
-    }
-
-    /// Get current total lines (scrollback + grid)
-    fn total_lines(&self) -> usize {
-        self.termbuf.scrollback_len() + self.termbuf.grid_rows() as usize
     }
 
     pub(crate) fn scroll_up_page(&mut self) -> HandleResult {
@@ -74,7 +82,7 @@ impl PtyTerminal {
         let page = scrollback_height.saturating_sub(1).max(1);
         if self.pinned_mode {
             let index = self.pinned_bottom_index() + page;
-            if index >= self.live_top_index() {
+            if index >= self.live_top_index() && !self.scroll_mode.active {
                 // Caught up with the live area.
                 self.exit_pinned();
             } else {
