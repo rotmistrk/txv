@@ -12,7 +12,7 @@ use crate::pty_terminal::PtyTerminal;
 const COLS: u16 = 60;
 const ROWS: u16 = 20;
 
-fn terminal(cursor_area: u16, scrollback: usize) -> PtyTerminal {
+pub(crate) fn terminal(cursor_area: u16, scrollback: usize) -> PtyTerminal {
     let mut term = PtyTerminal {
         state: ViewState::default(),
         termbuf: TermBuf::with_scrollback(COLS, ROWS, scrollback),
@@ -35,7 +35,7 @@ fn terminal(cursor_area: u16, scrollback: usize) -> PtyTerminal {
 }
 
 /// Output lines `from..to` as a build log would print them.
-fn output(term: &mut PtyTerminal, from: usize, to: usize) {
+pub(crate) fn output(term: &mut PtyTerminal, from: usize, to: usize) {
     for i in from..to {
         let line = format!("step {i:04}: compiling crate-{} ok\r\n", i % 17);
         let before = term.termbuf.scrollback_len() + term.termbuf.scrollback_evicted();
@@ -45,7 +45,7 @@ fn output(term: &mut PtyTerminal, from: usize, to: usize) {
     }
 }
 
-fn press(term: &mut PtyTerminal, code: KeyCode) -> HandleResult {
+pub(crate) fn press(term: &mut PtyTerminal, code: KeyCode) -> HandleResult {
     term.handle_key(&KeyEvent::new(code, KeyMod::default()))
 }
 
@@ -64,7 +64,7 @@ fn screen(term: &mut PtyTerminal) -> Vec<String> {
 }
 
 /// The step numbers shown on screen, top to bottom.
-fn steps(term: &mut PtyTerminal) -> Vec<usize> {
+pub(crate) fn steps(term: &mut PtyTerminal) -> Vec<usize> {
     screen(term)
         .iter()
         .filter_map(|l| {

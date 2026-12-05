@@ -7,7 +7,11 @@
 
 use txv_core::prelude::*;
 
+use std::sync::Arc;
+
 use crate::pty_page_keys::PageKeys;
+use crate::pty_scroll_action::ScrollAction;
+use crate::pty_scroll_keys::ScrollKeys;
 use crate::pty_terminal::PtyTerminal;
 
 impl PtyTerminal {
@@ -52,6 +56,11 @@ impl PtyTerminal {
         self.state.mark_dirty();
     }
 
+    /// Use `keys` for scroll mode (an application's live bindings).
+    pub fn set_scroll_keys(&mut self, keys: Arc<dyn ScrollKeys>) {
+        self.scroll_mode.keys = keys;
+    }
+
     pub(crate) fn leave_scroll_mode(&mut self) {
         self.scroll_mode.active = false;
         self.scroll_mode.new_output = false;
@@ -69,23 +78,23 @@ impl PtyTerminal {
     /// view is not split).
     pub(crate) fn handle_scroll_key(&mut self, key: &KeyEvent) -> Option<HandleResult> {
         let page = self.scrollback_area_height().saturating_sub(1).max(1);
-        match key.code() {
-            KeyCode::Esc => {
+        let Some(action) = self.scroll_mode.keys.action(key) else {
+            if !self.split_view() {
+                self.leave_scroll_mode();
+            }
+            return None;
+        };
+        match action {
+            ScrollAction::Leave => {
                 self.leave_scroll_mode();
                 return Some(HandleResult::Consumed);
             }
-            KeyCode::Up => self.scroll_back(1),
-            KeyCode::Down => self.scroll_forward(1),
-            KeyCode::PageUp => self.scroll_back(page),
-            KeyCode::PageDown => self.scroll_forward(page),
-            KeyCode::Home => self.scroll_back(usize::MAX),
-            KeyCode::End => self.scroll_forward(usize::MAX),
-            _ => {
-                if !self.split_view() {
-                    self.leave_scroll_mode();
-                }
-                return None;
-            }
+            ScrollAction::LineBack => self.scroll_back(1),
+            ScrollAction::LineForward => self.scroll_forward(1),
+            ScrollAction::PageBack => self.scroll_back(page),
+            ScrollAction::PageForward => self.scroll_forward(page),
+            ScrollAction::Oldest => self.scroll_back(usize::MAX),
+            ScrollAction::Newest => self.scroll_forward(usize::MAX),
         }
         self.state.mark_dirty();
         Some(HandleResult::Consumed)

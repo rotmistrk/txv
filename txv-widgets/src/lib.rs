@@ -40,6 +40,10 @@ pub mod position_item;
 pub mod prefix_item;
 pub mod progress_bar;
 pub mod pty_page_keys;
+pub mod pty_scroll_action;
+pub mod pty_scroll_keys;
+#[cfg(test)]
+mod pty_scroll_keys_tests;
 mod pty_scroll_mode;
 #[cfg(test)]
 mod pty_scroll_mode_tests;
@@ -105,6 +109,8 @@ pub use menu_item::MenuItem;
 pub use modal_key::ModalKey;
 pub use progress_bar::{ProgressBar, ProgressMode};
 pub use pty_page_keys::PageKeys;
+pub use pty_scroll_action::ScrollAction;
+pub use pty_scroll_keys::{DefaultScrollKeys, ScrollKeys};
 pub use pty_terminal::PtyTerminal;
 pub use scroll_view::ScrollView;
 pub use scrollbar::Scrollbar;
