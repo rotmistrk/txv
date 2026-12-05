@@ -134,6 +134,10 @@ pub enum Command {
     CompletionNext,
     CompletionPrev,
 
+    /// A key bound to something the application runs (its token, from
+    /// `EditorKeySource`); the editor returns it as `EditorAction::AppKey`.
+    AppKey(String),
+
     // No-op
     Noop,
 }

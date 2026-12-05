@@ -32,6 +32,7 @@ impl Editor {
                 }
             }
             Command::Repeat(n, cmd) => self.dispatch_repeat(n, *cmd),
+            Command::AppKey(token) => EditorAction::AppKey(token),
             Command::SetMark(ch) => {
                 self.marks.insert(ch, (self.cursor_line, self.cursor_col));
                 EditorAction::None

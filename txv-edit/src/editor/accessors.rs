@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use super::highlight_state::HighlightState;
-use super::keymap_vim::VimKeymap;
+use super::keymap_table::TableKeymap;
 use super::options::EditorOptions;
 use super::Editor;
 use crate::buffer::PieceTable;
@@ -80,10 +80,10 @@ impl Editor {
     pub fn set_incsearch_origin(&mut self, v: Option<(usize, usize)>) {
         self.incsearch_origin = v;
     }
-    pub fn keymap(&self) -> &VimKeymap {
+    pub fn keymap(&self) -> &TableKeymap {
         &self.keymap
     }
-    pub fn keymap_mut(&mut self) -> &mut VimKeymap {
+    pub fn keymap_mut(&mut self) -> &mut TableKeymap {
         &mut self.keymap
     }
     pub fn marks(&self) -> &HashMap<char, (usize, usize)> {

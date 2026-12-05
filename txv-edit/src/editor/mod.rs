@@ -1,9 +1,14 @@
 //! Editor — cursor, mode, command execution over a PieceTable buffer.
 
 mod accessors;
+mod action_list_edit;
+mod action_list_motion;
+pub mod action_table;
 mod clipboard;
 pub mod command;
 mod cursor_clamp;
+pub mod default_key_source;
+pub mod default_keys;
 mod dispatch_complete;
 mod dispatch_edit;
 mod dispatch_search;
@@ -25,11 +30,13 @@ mod ex_write_tests;
 mod execute;
 pub mod highlight_state;
 mod indent;
+pub mod key_source;
 pub mod keymap;
 #[cfg(test)]
 mod keymap_pending_tests;
-pub mod keymap_vim;
-mod keymap_vim_modes;
+pub mod keymap_table;
+#[cfg(test)]
+mod keymap_table_tests;
 #[cfg(test)]
 mod keymap_visual_tests;
 pub mod motions;
@@ -56,7 +63,7 @@ use self::command::Command;
 use self::ephemeral::EphemeralHighlights;
 use self::highlight_state::HighlightState;
 use self::keymap::EditorMode;
-use self::keymap_vim::VimKeymap;
+use self::keymap_table::TableKeymap;
 pub use self::options::EditorOptions;
 
 /// Result of executing a command.
@@ -90,6 +97,8 @@ pub enum EditorAction {
     LspCompletion,
     /// Forward unrecognized : command to app-level M-x dispatch.
     AppCommand(String),
+    /// A key bound by the application (`Command::AppKey`): run its token.
+    AppKey(String),
     /// :split [file] — horizontal split
     Split(String),
     /// :vsplit [file] — vertical split
@@ -112,7 +121,7 @@ pub struct Editor {
     /// Sticky column: remembered column for vertical movement.
     pub(crate) desired_col: Option<usize>,
     pub(crate) mode: EditorMode,
-    pub(crate) keymap: VimKeymap,
+    pub(crate) keymap: TableKeymap,
     pub(crate) shared_register: RegisterHandle,
     pub(crate) clipboard: Option<ClipboardHandle>,
     pub(crate) viewport_scroll: usize,
@@ -210,7 +219,7 @@ impl Editor {
             cursor_col: 0,
             desired_col: None,
             mode: EditorMode::Normal,
-            keymap: VimKeymap::new(),
+            keymap: TableKeymap::new(),
             shared_register: Arc::default(),
             clipboard: None,
             viewport_scroll: 0,
