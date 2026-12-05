@@ -6,7 +6,7 @@ use crate::tiled_workspace::commands::{CM_TW_FOCUS_RIGHT, CM_TW_LAYOUT_CYCLE, CM
 use crate::tiled_workspace::types::*;
 use crate::tiled_workspace::TiledWorkspace;
 
-fn three_panel_workspace() -> TiledWorkspace {
+pub(super) fn three_panel_workspace() -> TiledWorkspace {
     let configs = vec![
         PanelConfig::fixed("Tree", PanelPosition::Left),
         PanelConfig::new("Main", PanelPosition::Center),

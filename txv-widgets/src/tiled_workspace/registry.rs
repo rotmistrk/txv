@@ -5,10 +5,10 @@ use txv_core::command_registry::{register, CommandMeta};
 use super::commands::{
     CM_TW_ACTIVATE_TAB, CM_TW_CLOSE_OTHER_SUBPANEL, CM_TW_CLOSE_SUBPANEL, CM_TW_CYCLE_SUBPANEL,
     CM_TW_EQUALIZE_SUBPANEL, CM_TW_FOCUS_DOWN, CM_TW_FOCUS_LEFT, CM_TW_FOCUS_PANEL, CM_TW_FOCUS_RIGHT, CM_TW_FOCUS_UP,
-    CM_TW_GROW_H, CM_TW_GROW_SUBPANEL, CM_TW_GROW_V, CM_TW_LAYOUT_CYCLE, CM_TW_MOVE_TAB_SUBPANEL, CM_TW_SHRINK_H,
-    CM_TW_SHRINK_SUBPANEL, CM_TW_SHRINK_V, CM_TW_SPLIT_H, CM_TW_SPLIT_V, CM_TW_TAB_CLOSE, CM_TW_TAB_DROPDOWN,
-    CM_TW_TAB_DROPDOWN_CLOSE, CM_TW_TAB_DROPDOWN_DOWN, CM_TW_TAB_DROPDOWN_UP, CM_TW_TAB_NEXT, CM_TW_TAB_PREV,
-    CM_TW_TOGGLE_TOOLS, CM_TW_TOGGLE_TREE, CM_TW_ZOOM,
+    CM_TW_GROW_H, CM_TW_GROW_SUBPANEL, CM_TW_GROW_V, CM_TW_LAYOUT_CYCLE, CM_TW_MOVE_TAB_LEFT, CM_TW_MOVE_TAB_RIGHT,
+    CM_TW_MOVE_TAB_SUBPANEL, CM_TW_SHRINK_H, CM_TW_SHRINK_SUBPANEL, CM_TW_SHRINK_V, CM_TW_SPLIT_H, CM_TW_SPLIT_V,
+    CM_TW_TAB_CLOSE, CM_TW_TAB_DROPDOWN, CM_TW_TAB_DROPDOWN_CLOSE, CM_TW_TAB_DROPDOWN_DOWN, CM_TW_TAB_DROPDOWN_UP,
+    CM_TW_TAB_NEXT, CM_TW_TAB_PREV, CM_TW_TOGGLE_TOOLS, CM_TW_TOGGLE_TREE, CM_TW_ZOOM,
 };
 
 /// Register all TiledWorkspace commands with the command registry.
@@ -185,6 +185,22 @@ fn register_subpanel_focus() {
             "move-tab",
             "Move tab to subpanel",
             "Move the active tab to the other subpanel",
+        ),
+    );
+    register(
+        CM_TW_MOVE_TAB_LEFT,
+        CommandMeta::new(
+            "move-tab-left",
+            "Move tab left",
+            "Move the active tab to the panel on the left",
+        ),
+    );
+    register(
+        CM_TW_MOVE_TAB_RIGHT,
+        CommandMeta::new(
+            "move-tab-right",
+            "Move tab right",
+            "Move the active tab to the panel on the right",
         ),
     );
 }

@@ -152,37 +152,69 @@ impl<D: TreeData> View for TreeView<D> {
             return HandleResult::Ignored;
         };
         match key.code() {
-            KeyCode::Up => {
-                if self.cursor > 0 {
-                    self.cursor -= 1;
-                    self.sync_scroll();
-                    self.state.mark_dirty();
-                }
-                HandleResult::Consumed
-            }
-            KeyCode::Down => {
-                let max = self.data.visible_count().saturating_sub(1);
-                if self.cursor < max {
-                    self.cursor += 1;
-                    self.sync_scroll();
-                    self.state.mark_dirty();
-                }
-                HandleResult::Consumed
-            }
-            KeyCode::Enter | KeyCode::Right => {
-                self.handle_enter_right();
-                HandleResult::Consumed
-            }
-            KeyCode::Left => {
-                self.handle_left();
-                HandleResult::Consumed
-            }
-            KeyCode::Home | KeyCode::End | KeyCode::PageDown | KeyCode::PageUp => {
-                self.handle_jump(key.code());
-                HandleResult::Consumed
-            }
-            _ => HandleResult::Ignored,
+            KeyCode::Up => self.move_up(),
+            KeyCode::Down => self.move_down(),
+            KeyCode::Enter | KeyCode::Right => self.expand_or_open(),
+            KeyCode::Left => self.collapse_or_parent(),
+            KeyCode::Home => self.jump_top(),
+            KeyCode::End => self.jump_bottom(),
+            KeyCode::PageDown => self.page_down(),
+            KeyCode::PageUp => self.page_up(),
+            _ => return HandleResult::Ignored,
         }
+        HandleResult::Consumed
+    }
+}
+
+/// Actions a key binding can run (the default keys are in `handle`).
+impl<D: TreeData> TreeView<D> {
+    /// Move the cursor one row up.
+    pub fn move_up(&mut self) {
+        if self.cursor > 0 {
+            self.cursor -= 1;
+            self.sync_scroll();
+            self.state.mark_dirty();
+        }
+    }
+
+    /// Move the cursor one row down.
+    pub fn move_down(&mut self) {
+        let max = self.data.visible_count().saturating_sub(1);
+        if self.cursor < max {
+            self.cursor += 1;
+            self.sync_scroll();
+            self.state.mark_dirty();
+        }
+    }
+
+    /// Expand a collapsed node; on a leaf or an open node, emit `CM_OK` with its id.
+    pub fn expand_or_open(&mut self) {
+        self.handle_enter_right();
+    }
+
+    /// Collapse an open node, or move to the parent.
+    pub fn collapse_or_parent(&mut self) {
+        self.handle_left();
+    }
+
+    /// Move to the first row.
+    pub fn jump_top(&mut self) {
+        self.handle_jump(KeyCode::Home);
+    }
+
+    /// Move to the last row.
+    pub fn jump_bottom(&mut self) {
+        self.handle_jump(KeyCode::End);
+    }
+
+    /// Move one page down.
+    pub fn page_down(&mut self) {
+        self.handle_jump(KeyCode::PageDown);
+    }
+
+    /// Move one page up.
+    pub fn page_up(&mut self) {
+        self.handle_jump(KeyCode::PageUp);
     }
 }
 

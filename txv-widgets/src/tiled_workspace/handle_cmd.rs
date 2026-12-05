@@ -184,6 +184,10 @@ impl TiledWorkspace {
                 self.move_tab_to_subpanel();
                 true
             }
+            CM_TW_MOVE_TAB_LEFT | CM_TW_MOVE_TAB_RIGHT => {
+                self.move_tab_to_adjacent(id == CM_TW_MOVE_TAB_RIGHT);
+                true
+            }
             CM_TW_GROW_SUBPANEL => {
                 self.with_split_panel(|sp| sp.grow_focused());
                 true

@@ -3,6 +3,8 @@
 //! a MainScreen, nothing goes to the scrollback, and the main screen comes
 //! back unchanged when the program leaves.
 
+use std::mem;
+
 use super::row::Row;
 use super::screen_switch::ScreenSwitch;
 use super::TermBuf;
@@ -41,7 +43,7 @@ impl TermBuf {
             return;
         }
         let blank = (0..self.rows).map(|_| Row::new(self.cols as usize)).collect();
-        let cells = std::mem::replace(&mut self.cells, blank);
+        let cells = mem::replace(&mut self.cells, blank);
         self.main_screen = Some(MainScreen {
             cells,
             cursor: (self.cursor_x, self.cursor_y),
@@ -73,11 +75,11 @@ impl TermBuf {
             resize_main(self, cols, rows);
             return;
         };
-        let alt = std::mem::replace(&mut self.cells, main.cells);
+        let alt = mem::replace(&mut self.cells, main.cells);
         let alt_cursor = (self.cursor_x, self.cursor_y);
         (self.cursor_x, self.cursor_y) = main.cursor;
         resize_main(self, cols, rows);
-        let resized_main = std::mem::replace(&mut self.cells, fit(alt, cols, rows));
+        let resized_main = mem::replace(&mut self.cells, fit(alt, cols, rows));
         self.main_screen = Some(MainScreen {
             cells: resized_main,
             cursor: (self.cursor_x, self.cursor_y),

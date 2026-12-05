@@ -31,7 +31,41 @@ pub struct WorkspaceKeymap {
     pub(crate) layout_cycle: KeyEvent,
 }
 
+/// A key no terminal sends (function key 0): what `unbound()` uses.
+const NEVER: KeyEvent = KeyEvent::new(KeyCode::F(0), KeyMod::NONE);
+
 impl WorkspaceKeymap {
+    /// No keys at all: the application binds keys to the workspace
+    /// commands itself (each `CM_TW_*` command does what its key did).
+    pub fn unbound() -> Self {
+        Self {
+            toggle_tree: NEVER,
+            toggle_tools: NEVER,
+            zoom: NEVER,
+            focus_left: NEVER,
+            focus_right: NEVER,
+            focus_up: NEVER,
+            focus_down: NEVER,
+            resize_left: NEVER,
+            resize_right: NEVER,
+            resize_up: NEVER,
+            resize_down: NEVER,
+            tab_dropdown: NEVER,
+            tab_dropdown_up: NEVER,
+            tab_dropdown_down: NEVER,
+            tab_next: NEVER,
+            tab_prev: NEVER,
+            tab_close: NEVER,
+            subpanel_focus: NEVER,
+            subpanel_move_tab: NEVER,
+            move_tab_left: NEVER,
+            move_tab_right: NEVER,
+            subpanel_grow: NEVER,
+            subpanel_shrink: NEVER,
+            layout_cycle: NEVER,
+        }
+    }
+
     pub fn matches(&self, key: &KeyEvent, action: &KeyEvent) -> bool {
         key.code() == action.code() && key.modifiers() == action.modifiers()
     }

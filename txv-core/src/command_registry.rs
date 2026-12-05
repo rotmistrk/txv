@@ -72,3 +72,25 @@ pub fn help(id: CommandId) -> String {
         None => format!("(undocumented command {})", id),
     }
 }
+
+/// Find a command by its name (e.g. `toggle-tree`).
+pub fn find(name: &str) -> Option<(CommandId, CommandMeta)> {
+    let guard = REGISTRY.read().ok()?;
+    let mut found: Vec<(CommandId, CommandMeta)> = guard
+        .iter()
+        .filter(|(_, m)| m.name == name)
+        .map(|(id, m)| (*id, m.clone()))
+        .collect();
+    found.sort_by_key(|(id, _)| *id);
+    found.into_iter().next()
+}
+
+/// All registered commands, ordered by name.
+pub fn all() -> Vec<(CommandId, CommandMeta)> {
+    let Ok(guard) = REGISTRY.read() else {
+        return Vec::new();
+    };
+    let mut entries: Vec<(CommandId, CommandMeta)> = guard.iter().map(|(id, m)| (*id, m.clone())).collect();
+    entries.sort_by(|a, b| a.1.name.cmp(&b.1.name).then(a.0.cmp(&b.0)));
+    entries
+}

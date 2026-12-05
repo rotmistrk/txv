@@ -69,6 +69,7 @@ pub mod glyphs;
 pub mod group;
 pub mod image;
 pub mod key_help;
+pub mod keymap;
 pub mod message;
 pub mod palette;
 pub mod point;

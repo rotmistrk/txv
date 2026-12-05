@@ -88,6 +88,9 @@ pub const CM_TW_CLOSE_SUBPANEL: CommandId = CM_TW_BASE + 29;
 pub const CM_TW_CLOSE_OTHER_SUBPANEL: CommandId = CM_TW_BASE + 30;
 /// Equalize subpanel proportions. No payload.
 pub const CM_TW_EQUALIZE_SUBPANEL: CommandId = CM_TW_BASE + 31;
+/// Move the active tab to the panel on the left / right.
+pub const CM_TW_MOVE_TAB_LEFT: CommandId = CM_TW_BASE + 33;
+pub const CM_TW_MOVE_TAB_RIGHT: CommandId = CM_TW_BASE + 34;
 
 /// End of workspace command range.
 pub const CM_TW_MAX: CommandId = CM_TW_BASE + 49;
@@ -101,4 +104,4 @@ pub const CM_TW_TAB_PREV: CommandId = CM_TW_BASE + 25;
 /// Close active tab in focused panel. No payload.
 pub const CM_TW_TAB_CLOSE: CommandId = CM_TW_BASE + 26;
 /// Set layout mode directly. Payload: `Box<LayoutMode>`.
-pub const CM_TW_LAYOUT_SET: CommandId = CM_TW_BASE + 27;
+pub const CM_TW_LAYOUT_SET: CommandId = CM_TW_BASE + 32;
