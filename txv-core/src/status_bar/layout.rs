@@ -17,6 +17,7 @@ struct LayoutItem {
     stretch: u16,
     gravity: Gravity,
     priority: u8,
+    min: Option<u16>,
     alloc: u16,
 }
 
@@ -50,7 +51,7 @@ impl StatusBar {
     fn collect_layout_items(&self) -> Vec<LayoutItem> {
         self.hint_iter()
             .enumerate()
-            .filter_map(|(idx, (priority, stretch, gravity, _natural))| {
+            .filter_map(|(idx, hints)| {
                 let wanted = self.child_wanted_width(idx);
                 if wanted == 0 {
                     return None;
@@ -58,19 +59,32 @@ impl StatusBar {
                 Some(LayoutItem {
                     idx,
                     wanted,
-                    stretch,
-                    gravity,
-                    priority,
+                    stretch: hints.stretch,
+                    gravity: hints.gravity,
+                    priority: hints.priority,
+                    min: hints.min_width,
                     alloc: 0,
                 })
             })
             .collect()
     }
 
+    /// Lowest priority first: shrink an item with a minimum width down to
+    /// it, then hide items until the rest fits.
     fn drop_overflow(items: &mut Vec<LayoutItem>, w: u16) {
         let mut total: u16 = items.iter().map(|i| i.wanted).sum();
-        while total > w && !items.is_empty() {
-            total -= items.last().map(|i| i.wanted).unwrap_or(0);
+        while total > w {
+            let Some(last) = items.last_mut() else {
+                return;
+            };
+            let floor = last.min.unwrap_or(last.wanted).min(last.wanted);
+            let cut = (total - w).min(last.wanted - floor);
+            if cut > 0 {
+                last.wanted -= cut;
+                total -= cut;
+                continue;
+            }
+            total -= last.wanted;
             items.pop();
         }
     }

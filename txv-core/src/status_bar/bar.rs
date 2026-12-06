@@ -9,7 +9,6 @@ use crate::group::GroupState;
 use crate::palette::{palette, StyleId};
 use crate::view::{View, ViewOptions};
 
-use super::gravity::Gravity;
 use super::hints::Hints;
 use super::status_slot::StatusSlot;
 
@@ -33,15 +32,9 @@ impl StatusBar {
 
     /// Add a child view with layout hints from the slot builder.
     pub fn add(&mut self, slot: StatusSlot) {
-        let (view, priority, stretch, gravity) = slot.take_view();
-        let natural_width = view.bounds().w();
+        let (view, hints) = slot.take_view();
         self.group.insert(view);
-        self.hints.push(Hints {
-            priority,
-            stretch,
-            gravity,
-            natural_width,
-        });
+        self.hints.push(hints);
     }
 
     /// Remove all children.
@@ -74,10 +67,8 @@ impl StatusBar {
         self.group.bounds()
     }
 
-    pub(super) fn hint_iter(&self) -> impl Iterator<Item = (u8, u16, Gravity, u16)> + '_ {
-        self.hints
-            .iter()
-            .map(|h| (h.priority, h.stretch, h.gravity, h.natural_width))
+    pub(super) fn hint_iter(&self) -> impl Iterator<Item = &Hints> + '_ {
+        self.hints.iter()
     }
 
     /// Get a child's wanted width for layout purposes.
@@ -106,6 +97,11 @@ impl StatusBar {
 
     pub(super) fn child_count(&self) -> usize {
         self.group.child_count()
+    }
+
+    #[cfg(test)]
+    pub(super) fn child_widths(&self) -> Vec<u16> {
+        self.group.children_iter().map(|c| c.bounds().w()).collect()
     }
 
     pub(super) fn set_child_rect(&mut self, idx: usize, rect: Rect) {

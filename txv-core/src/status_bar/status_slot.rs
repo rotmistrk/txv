@@ -3,6 +3,7 @@
 use crate::view::View;
 
 use super::gravity::Gravity;
+use super::hints::Hints;
 
 /// Builder for adding a child to the StatusBar with layout hints.
 pub struct StatusSlot {
@@ -10,6 +11,7 @@ pub struct StatusSlot {
     priority: u8,
     stretch: u16,
     gravity: Gravity,
+    min_width: Option<u16>,
 }
 
 impl StatusSlot {
@@ -19,6 +21,7 @@ impl StatusSlot {
             priority: 5,
             stretch: 0,
             gravity: Gravity::Left,
+            min_width: None,
         }
     }
 
@@ -27,8 +30,10 @@ impl StatusSlot {
         self
     }
 
-    /// Kept for API compatibility (ignored).
-    pub fn min_width(self, _w: u16) -> Self {
+    /// When the bar is too narrow, shrink this item down to `w` columns
+    /// before hiding it (the item draws what fits in the width it gets).
+    pub fn min_width(mut self, w: u16) -> Self {
+        self.min_width = Some(w);
         self
     }
 
@@ -47,7 +52,15 @@ impl StatusSlot {
         self
     }
 
-    pub(super) fn take_view(self) -> (Box<dyn View>, u8, u16, Gravity) {
-        (self.view, self.priority, self.stretch, self.gravity)
+    pub(super) fn take_view(self) -> (Box<dyn View>, Hints) {
+        let natural_width = self.view.bounds().w();
+        let hints = Hints {
+            priority: self.priority,
+            stretch: self.stretch,
+            gravity: self.gravity,
+            natural_width,
+            min_width: self.min_width,
+        };
+        (self.view, hints)
     }
 }

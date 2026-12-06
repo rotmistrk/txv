@@ -98,6 +98,10 @@ pub trait EditorViewDelegate: Send {
     fn on_action_post(&mut self, _action: &EditorAction, _editor: &Editor) {}
     fn on_cursor_moved(&mut self, _editor: &Editor) {}
     fn on_mode_changed(&mut self, _old: EditorMode, _new: EditorMode, _editor: &Editor) {}
+    /// The editor got the focus.
+    fn on_focus(&mut self, _editor: &Editor) {}
+    /// The editor lost the focus.
+    fn on_blur(&mut self, _editor: &Editor) {}
 
     // --- View trait overrides ---
 

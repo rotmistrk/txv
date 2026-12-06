@@ -9,4 +9,6 @@ pub(super) struct Hints {
     pub(super) gravity: Gravity,
     /// Width captured at insertion (child's natural size).
     pub(super) natural_width: u16,
+    /// Shrink down to this width before hiding (`StatusSlot::min_width`).
+    pub(super) min_width: Option<u16>,
 }

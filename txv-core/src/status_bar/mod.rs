@@ -5,6 +5,8 @@ mod gravity;
 mod hints;
 mod layout;
 mod status_slot;
+#[cfg(test)]
+mod tests;
 
 pub use bar::StatusBar;
 pub use gravity::Gravity;
