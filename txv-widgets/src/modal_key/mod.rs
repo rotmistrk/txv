@@ -120,12 +120,8 @@ impl ModalKey {
                 child.select();
             }
         }
-        // Expand bounds to fit prompt + children
-        let expanded_w = self.compute_expanded_width();
-        let b = self.group.bounds();
-        if expanded_w > b.w() {
-            self.group.set_bounds(Rect::new(b.x(), b.y(), expanded_w, b.h()));
-        }
+        // Ask the status bar for the active width (prompt + input room).
+        self.update_bounds();
         self.layout_children_modal();
         self.group.mark_dirty();
     }
@@ -198,14 +194,11 @@ impl ModalKey {
         }
     }
 
-    /// Minimum width when active (prompt + caps + reasonable input space).
-    fn compute_expanded_width(&self) -> u16 {
-        let prompt_w = self.prompt.len() as u16;
-        prompt_w + 2 + self.children_total_width
-    }
+    /// Width while active: prompt, two caps, and room for the input (at
+    /// least 20 columns, more when the children are wider). The status
+    /// bar's stretch gives it whatever is left beyond that.
     fn active_min_width(&self) -> u16 {
         let prompt_w = self.prompt.len() as u16;
-        // prompt + 2 caps + at least 20 chars for input
-        prompt_w + 2 + 20
+        prompt_w + 2 + self.children_total_width.max(20)
     }
 }

@@ -29,6 +29,7 @@ impl StatusBar {
             return;
         }
 
+        self.sync_requested();
         let mut items: Vec<LayoutItem> = self.collect_layout_items();
 
         // Sort by priority descending (stable by insertion order)

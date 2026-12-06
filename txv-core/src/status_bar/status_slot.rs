@@ -60,6 +60,8 @@ impl StatusSlot {
             gravity: self.gravity,
             natural_width,
             min_width: self.min_width,
+            allocated: natural_width,
+            requested: natural_width,
         };
         (self.view, hints)
     }

@@ -72,20 +72,16 @@ impl StatusBar {
     }
 
     /// Get a child's wanted width for layout purposes.
-    /// Stretch items: use natural width only (stretch fills extra space separately).
-    /// Non-stretch items that self-resize: max of natural and current.
+    /// Stretch items: what they last asked for (stretch fills extra space
+    /// separately). Non-stretch items that self-resize: max of natural and
+    /// current.
     pub(super) fn child_wanted_width(&self, idx: usize) -> u16 {
         let h = match self.hints.get(idx) {
             Some(h) => h,
             None => return 0,
         };
         if h.stretch > 0 {
-            // For stretch items with natural_width=0 (e.g. dormant FocusGatedGroup),
-            // check live bounds — they may have activated since add-time.
-            if h.natural_width == 0 {
-                return self.group.child(idx).map_or(0, |c| c.bounds().w());
-            }
-            return h.natural_width;
+            return h.requested;
         }
         let current = self.group.child(idx).map_or(0, |c| c.bounds().w());
         if current > h.natural_width {
@@ -104,8 +100,27 @@ impl StatusBar {
         self.group.children_iter().map(|c| c.bounds().w()).collect()
     }
 
+    #[cfg(test)]
+    pub(super) fn child_mut(&mut self, idx: usize) -> Option<&mut Box<dyn View>> {
+        self.group.child_mut(idx)
+    }
+
+    /// A child whose width is not the one the bar gave it set it itself
+    /// (a prompt opened, a dormant group woke): remember what it asked for.
+    pub(super) fn sync_requested(&mut self) {
+        for (idx, h) in self.hints.iter_mut().enumerate() {
+            let live = self.group.child(idx).map_or(0, |c| c.bounds().w());
+            if live != h.allocated {
+                h.requested = live;
+            }
+        }
+    }
+
     pub(super) fn set_child_rect(&mut self, idx: usize, rect: Rect) {
         self.group.set_child_bounds(idx, rect);
+        if let Some(h) = self.hints.get_mut(idx) {
+            h.allocated = rect.w;
+        }
     }
 }
 

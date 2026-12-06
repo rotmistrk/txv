@@ -67,3 +67,39 @@ fn shrinks_only_down_to_min_then_hides() {
 fn shrinks_exactly_to_min() {
     assert_eq!(widths(&bar(Some(5), 15)), vec![10, 5]);
 }
+
+/// A 30-wide bar: labels (20, min 5, priority 4) and a prompt (stretch,
+/// 4 wide while closed, priority 10).
+fn bar_with_prompt() -> StatusBar {
+    let mut bar = StatusBar::new();
+    bar.add(StatusSlot::new(Fixed::boxed(20)).priority(4).min_width(5));
+    bar.add(StatusSlot::new(Fixed::boxed(4)).priority(10).stretch(1));
+    bar.set_bounds(Rect::new(0, 0, 30, 1));
+    bar
+}
+
+/// The prompt sets itself `w` wide (it opened or closed), then the bar
+/// lays out again (as after any event).
+fn prompt_asks(bar: &mut StatusBar, w: u16) {
+    if let Some(prompt) = bar.child_mut(1) {
+        let b = prompt.bounds();
+        prompt.set_bounds(Rect::new(b.x, b.y, w, 1));
+    }
+    bar.set_bounds(Rect::new(0, 0, 30, 1));
+}
+
+#[test]
+fn a_closed_prompt_takes_what_is_left() {
+    assert_eq!(widths(&bar_with_prompt()), vec![20, 10]);
+}
+
+#[test]
+fn an_opened_prompt_makes_lower_priorities_shrink() {
+    let mut bar = bar_with_prompt();
+    prompt_asks(&mut bar, 22);
+    assert_eq!(widths(&bar), vec![8, 22]);
+    bar.set_bounds(Rect::new(0, 0, 30, 1));
+    assert_eq!(widths(&bar), vec![8, 22], "it keeps asking until it changes");
+    prompt_asks(&mut bar, 4);
+    assert_eq!(widths(&bar), vec![20, 10], "closed again");
+}
