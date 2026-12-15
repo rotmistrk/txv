@@ -262,3 +262,11 @@ fn the_activity_is_kept_until_the_turn_ends() {
     output(&mut t, &kiro("done"));
     assert_eq!(t.agent_activity(), None);
 }
+
+#[test]
+fn a_terminal_reports_whether_its_program_exited() {
+    let mut t = terminal();
+    assert!(!t.is_exited());
+    t.exited = true;
+    assert!(t.is_exited());
+}

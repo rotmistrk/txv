@@ -43,6 +43,11 @@ impl PtyTerminal {
         self.had_output
     }
 
+    /// True once the program in the terminal has exited.
+    pub fn is_exited(&self) -> bool {
+        self.exited
+    }
+
     /// Clear the fresh output flag (call after reading badge state).
     pub fn clear_output_flag(&mut self) {
         self.had_output = false;
