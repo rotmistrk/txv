@@ -6,6 +6,7 @@ use unicode_width::UnicodeWidthChar;
 use super::row::Row;
 use super::screen_switch::ScreenSwitch;
 use super::scrollback::Scrollback;
+use super::signal::TermSignal;
 use super::TCell;
 
 /// VTE Performer that mutates TermBuf state.
@@ -28,6 +29,10 @@ pub(super) struct Performer<'a> {
     /// The alternate screen is shown: lines scrolled off are not history.
     pub(crate) alt_screen: bool,
     pub(crate) screen_switch: &'a mut Option<ScreenSwitch>,
+    /// Signals for the host (OSC, bell), drained by `TermBuf::drain_signals`.
+    pub(crate) signals: &'a mut Vec<TermSignal>,
+    /// Colour answered to `OSC 11;?`, when the host configured one.
+    pub(crate) bg_report: Option<(u8, u8, u8)>,
 }
 
 impl Performer<'_> {

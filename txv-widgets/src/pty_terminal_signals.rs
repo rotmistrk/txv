@@ -1,0 +1,47 @@
+//! PtyTerminal: fold program signals (OSC, bell) into tab state.
+
+use txv_core::palette::{palette, StyleId};
+
+use crate::pty_signals::SignalBadge;
+use crate::pty_terminal::PtyTerminal;
+
+impl PtyTerminal {
+    /// Move the signals the terminal buffer collected into the signal state.
+    pub(crate) fn fold_signals(&mut self) {
+        let focused = self.state.is_focused();
+        let signals = &mut self.signals;
+        self.termbuf.drain_signals(&mut |s| signals.apply(s, focused));
+    }
+
+    /// Focused terminals have seen everything; call once per tick.
+    pub(crate) fn settle_signals(&mut self) {
+        if self.state.is_focused() {
+            self.signals.on_focus();
+        }
+    }
+
+    /// Tell the program our background colour when it asks (`OSC 11;?`).
+    pub(crate) fn sync_background_report(&mut self) {
+        self.termbuf.set_background_color(palette().style(StyleId::Text).bg());
+    }
+
+    /// The badge the program's own signals call for, if it sent any.
+    pub fn signal_badge(&self) -> Option<SignalBadge> {
+        self.signals.badge()
+    }
+
+    /// Notifications and bells since this terminal was last focused.
+    pub fn unread_signals(&self) -> usize {
+        self.signals.unread()
+    }
+
+    /// Working directory the program reported through OSC 7 / 1337.
+    pub fn reported_cwd(&self) -> Option<&str> {
+        self.signals.cwd()
+    }
+
+    /// Hand notifications the program sent to `visitor` (title, body), once each.
+    pub fn drain_notifications(&mut self, visitor: &mut dyn FnMut(Option<&str>, &str)) {
+        self.signals.drain_notifications(visitor);
+    }
+}

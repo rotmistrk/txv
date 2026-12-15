@@ -48,6 +48,9 @@ mod pty_scroll_mode;
 #[cfg(test)]
 mod pty_scroll_mode_tests;
 pub mod pty_session;
+pub mod pty_signals;
+#[cfg(test)]
+mod pty_signals_tests;
 pub mod pty_terminal;
 mod pty_terminal_handle;
 mod pty_terminal_pin;
@@ -55,6 +58,7 @@ mod pty_terminal_pin;
 mod pty_terminal_pinned_scale_tests;
 mod pty_terminal_scroll;
 mod pty_terminal_scroll_mode;
+mod pty_terminal_signals;
 mod pty_terminal_spawn;
 #[cfg(test)]
 mod pty_terminal_tests;

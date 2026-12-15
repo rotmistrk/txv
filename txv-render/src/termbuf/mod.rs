@@ -1,11 +1,16 @@
 //! TermBuf — VTE-driven virtual terminal emulator that renders to a Buffer.
 
 mod alt_screen;
+mod background;
+mod base64;
 mod csi_helpers;
+mod osc;
+mod osc_apply;
 mod resize;
 mod row;
 mod screen_switch;
 mod scrollback;
+pub mod signal;
 pub(crate) mod tcell;
 mod vte_actions;
 mod vte_handler;
@@ -17,6 +22,7 @@ use alt_screen::MainScreen;
 use row::Row;
 use screen_switch::ScreenSwitch;
 use scrollback::Scrollback;
+pub use signal::{AgentPhase, ProgressState, PromptMark, TermSignal};
 pub use tcell::TCell;
 use vte_handler::Performer;
 
@@ -37,6 +43,10 @@ pub struct TermBuf {
     responses: Vec<Vec<u8>>,
     /// Window title set by OSC 0/2.
     osc_title: Option<String>,
+    /// Signals (OSC, bell) waiting for the host.
+    signals: Vec<TermSignal>,
+    /// Background colour to report for `OSC 11;?`.
+    bg_report: Option<(u8, u8, u8)>,
     /// When true, swallow all output until ESC \ (string terminator).
     swallow_until_st: bool,
     /// Saw ESC while in swallow mode (next byte might be \).
@@ -72,6 +82,8 @@ impl TermBuf {
             parser: vte::Parser::new(),
             responses: Vec::new(),
             osc_title: None,
+            signals: Vec::new(),
+            bg_report: None,
             swallow_until_st: false,
             swallow_saw_esc: false,
             scrollback: Scrollback::new(scrollback_limit),
@@ -105,6 +117,8 @@ impl TermBuf {
                 scrollback: &mut self.scrollback,
                 alt_screen: self.main_screen.is_some(),
                 screen_switch: &mut self.screen_switch,
+                signals: &mut self.signals,
+                bg_report: self.bg_report,
             };
             self.parser.advance(&mut performer, byte);
             if let Some(switch) = self.screen_switch.take() {
@@ -135,6 +149,18 @@ impl TermBuf {
     /// Drain any pending response bytes (DA1, CPR replies).
     pub fn drain_responses(&mut self) -> Vec<Vec<u8>> {
         std::mem::take(&mut self.responses)
+    }
+
+    /// Hand every queued signal (OSC, bell) to `visitor`, oldest first.
+    pub fn drain_signals(&mut self, visitor: &mut dyn FnMut(TermSignal)) {
+        for signal in std::mem::take(&mut self.signals) {
+            visitor(signal);
+        }
+    }
+
+    /// Colour to answer when a program asks for the background (`OSC 11;?`).
+    pub fn set_background_report(&mut self, rgb: Option<(u8, u8, u8)>) {
+        self.bg_report = rgb;
     }
 
     /// Take the window title if set by OSC 0/2.
@@ -215,6 +241,10 @@ impl TermBuf {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "signal_tests.rs"]
+mod signal_tests;
 
 #[cfg(test)]
 #[path = "alt_screen_tests.rs"]

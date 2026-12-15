@@ -49,7 +49,8 @@ impl<D: EditorViewDelegate> EditorView<D> {
         if !self.delegate.has_line_layouts() {
             return None;
         }
-        self.delegate.line_layout(&self.editor, line, avail)?.cursor()
+        let layout = self.delegate.line_layout(&self.editor, line, avail)?;
+        layout.cursor()
     }
 
     fn compute_cursor_y(

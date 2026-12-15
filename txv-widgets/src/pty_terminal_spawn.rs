@@ -37,6 +37,7 @@ impl PtyTerminal {
             pinned_bottom_hist: 0,
             cursor_area_lines: 3,
             scroll_mode: ScrollMode::default(),
+            signals: Default::default(),
         })
     }
 
@@ -71,6 +72,7 @@ impl PtyTerminal {
             pinned_bottom_hist: 0,
             cursor_area_lines: 3,
             scroll_mode: ScrollMode::default(),
+            signals: Default::default(),
         })
     }
 
@@ -100,6 +102,7 @@ impl PtyTerminal {
             pinned_bottom_hist: 0,
             cursor_area_lines: 3,
             scroll_mode: ScrollMode::default(),
+            signals: Default::default(),
         })
     }
 

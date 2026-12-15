@@ -29,6 +29,7 @@ pub(crate) fn terminal(cursor_area: u16, scrollback: usize) -> PtyTerminal {
         pinned_bottom_hist: 0,
         cursor_area_lines: cursor_area,
         scroll_mode: ScrollMode::default(),
+        signals: Default::default(),
     };
     term.state.set_bounds(Rect::new(0, 0, COLS, ROWS));
     term

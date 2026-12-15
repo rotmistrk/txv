@@ -7,6 +7,7 @@ use txv_render::termbuf::TermBuf;
 
 use crate::pty_scroll_mode::ScrollMode;
 use crate::pty_session::PtySession;
+use crate::pty_signals::TerminalSignals;
 
 /// Terminal view backed by a real PTY process.
 pub struct PtyTerminal {
@@ -32,6 +33,8 @@ pub struct PtyTerminal {
     pub(crate) cursor_area_lines: u16,
     /// Scroll mode (toggled by the app) and what PgUp/PgDn do outside it.
     pub(crate) scroll_mode: ScrollMode,
+    /// What the program told us through OSC sequences and the bell.
+    pub(crate) signals: TerminalSignals,
 }
 
 impl PtyTerminal {
@@ -62,7 +65,9 @@ impl PtyTerminal {
         if let Some(data) = session.poll() {
             log::trace!("PTY data: {} bytes", data.len());
             let history = self.termbuf.scrollback_len() + self.termbuf.scrollback_evicted();
+            self.sync_background_report();
             self.termbuf.process(&data);
+            self.fold_signals();
             let added = (self.termbuf.scrollback_len() + self.termbuf.scrollback_evicted()).saturating_sub(history);
             self.scroll_mode_output(added);
 
@@ -163,6 +168,7 @@ impl View for PtyTerminal {
         match event {
             Event::Tick => {
                 self.poll_and_feed();
+                self.settle_signals();
                 HandleResult::Ignored
             }
             Event::Paste(text) => self.handle_paste(text),

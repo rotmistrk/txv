@@ -1,6 +1,7 @@
 //! VTE Perform trait implementation — dispatches terminal escape sequences.
 
 use super::screen_switch::ScreenSwitch;
+use super::signal::TermSignal;
 use super::vte_handler::Performer;
 
 impl vte::Perform for Performer<'_> {
@@ -10,6 +11,7 @@ impl vte::Perform for Performer<'_> {
 
     fn execute(&mut self, byte: u8) {
         match byte {
+            b'\x07' => self.emit_signal(TermSignal::Bell),
             b'\n' => self.newline(),
             b'\r' => *self.cursor_x = 0,
             b'\x08' => {
@@ -27,13 +29,7 @@ impl vte::Perform for Performer<'_> {
     fn put(&mut self, _byte: u8) {}
     fn unhook(&mut self) {}
     fn osc_dispatch(&mut self, params: &[&[u8]], _bell_terminated: bool) {
-        if let Some(&cmd) = params.first() {
-            if cmd == b"0" || cmd == b"2" {
-                if let Some(text) = params.get(1) {
-                    *self.osc_title = Some(String::from_utf8_lossy(text).into_owned());
-                }
-            }
-        }
+        self.apply_osc(params);
     }
 
     fn csi_dispatch(&mut self, params: &vte::Params, intermediates: &[u8], _ignore: bool, action: char) {

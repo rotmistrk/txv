@@ -97,7 +97,7 @@ impl TabPanel {
     /// Take the active tab's view (for moving between panels).
     pub fn take_active(&mut self) -> Option<(String, Box<dyn View>)> {
         let idx = self.bar().active_index();
-        let title = self.bar().titles().get(idx)?.clone();
+        let title = self.bar().titles().get(idx).cloned()?;
         let view = self.remove_tab(idx)?;
         Some((title, view))
     }
