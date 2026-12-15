@@ -8,7 +8,7 @@ use crate::pty_scroll_mode::ScrollMode;
 use crate::pty_signals::SignalBadge;
 use crate::pty_terminal::PtyTerminal;
 
-fn terminal() -> PtyTerminal {
+pub(crate) fn terminal() -> PtyTerminal {
     PtyTerminal {
         state: ViewState::default(),
         termbuf: TermBuf::with_scrollback(40, 8, 100),
@@ -30,12 +30,12 @@ fn terminal() -> PtyTerminal {
 }
 
 /// Feed output the way `poll_and_feed` does: process, then fold the signals.
-fn output(t: &mut PtyTerminal, bytes: &[u8]) {
+pub(crate) fn output(t: &mut PtyTerminal, bytes: &[u8]) {
     t.termbuf.process(bytes);
     t.fold_signals();
 }
 
-fn kiro(state: &str) -> Vec<u8> {
+pub(crate) fn kiro(state: &str) -> Vec<u8> {
     format!("\x1b]7501;state={state}:app=kiro-cli\x07").into_bytes()
 }
 
@@ -202,65 +202,6 @@ fn signals_do_not_disturb_the_screen() {
         .map(|l| l.iter().map(|c| c.ch()).collect())
         .unwrap_or_default();
     assert!(row.starts_with("hello"), "row was {row:?}");
-}
-
-const ACTIVITY: &[u8] =
-    b"\x1b]7501;state=working:msg=UnVubmluZyBDcmVhdGUgdGhlIG1hZGUtYnkta2lybyBmaWxl:app=kiro-cli\x07";
-const BLOCKED: &[u8] = b"\x1b]7501;state=blocked:kind=permission:app=kiro-cli\x07";
-
-fn notes(t: &mut PtyTerminal) -> Vec<String> {
-    let mut got = Vec::new();
-    t.drain_notifications(&mut |_, body| got.push(body.to_string()));
-    got
-}
-
-#[test]
-fn waiting_for_approval_needs_input_and_says_what_waits() {
-    let mut t = terminal();
-    output(&mut t, ACTIVITY);
-    output(&mut t, BLOCKED);
-    assert_eq!(t.signal_badge(), Some(SignalBadge::NeedsInput));
-    assert_eq!(
-        notes(&mut t),
-        ["waiting for approval: Running Create the made-by-kiro file"]
-    );
-    assert_eq!(t.unread_signals(), 1);
-}
-
-#[test]
-fn an_answer_ends_the_wait() {
-    let mut t = terminal();
-    output(&mut t, BLOCKED);
-    output(&mut t, &kiro("working"));
-    assert_eq!(t.signal_badge(), Some(SignalBadge::Working(None)));
-    output(&mut t, &kiro("done"));
-    assert_eq!(t.signal_badge(), Some(SignalBadge::Unread));
-}
-
-#[test]
-fn waiting_while_looking_at_the_tab_is_not_a_notification() {
-    let mut t = terminal();
-    t.state.set_focused(true);
-    output(&mut t, BLOCKED);
-    assert_eq!(t.signal_badge(), Some(SignalBadge::NeedsInput));
-    assert!(notes(&mut t).is_empty());
-    assert_eq!(t.unread_signals(), 0);
-}
-
-#[test]
-fn waiting_without_a_known_action_still_says_so() {
-    let mut t = terminal();
-    output(&mut t, b"\x1b]7501;state=blocked:app=kiro-cli\x07");
-    assert_eq!(notes(&mut t), ["waiting for you"]);
-}
-
-#[test]
-fn the_activity_is_kept_until_the_turn_ends() {
-    let mut t = terminal();
-    output(&mut t, ACTIVITY);
-    assert_eq!(t.agent_activity(), Some("Running Create the made-by-kiro file"));
-    output(&mut t, &kiro("done"));
-    assert_eq!(t.agent_activity(), None);
 }
 
 #[test]
