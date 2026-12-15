@@ -64,3 +64,49 @@ fn the_activity_is_kept_until_the_turn_ends() {
     output(&mut t, &kiro("done"));
     assert_eq!(t.agent_activity(), None);
 }
+
+/// Run `script` in a real PTY, report focus `focused`, then type Enter; the screen.
+/// With `asks`, wait first until the program turned focus reporting on.
+fn focus_echo(script: &str, focused: bool, asks: bool) -> String {
+    use std::time::{Duration, Instant};
+    use txv_core::prelude::*;
+    let dir = std::env::temp_dir();
+    let mut t = PtyTerminal::spawn_command("sh", &["-c", script], &dir, 60, 10).unwrap_or_else(|e| panic!("{e}"));
+    let start = Instant::now();
+    while asks && !t.termbuf.focus_reporting() && start.elapsed() < Duration::from_secs(5) {
+        t.handle(&Event::Tick);
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    t.report_focus(focused);
+    t.write_input(b"\r");
+    let start = Instant::now();
+    let mut screen = String::new();
+    while start.elapsed() < Duration::from_secs(5) {
+        t.handle(&Event::Tick);
+        screen = t.get_content(10).join("\n");
+        if screen.contains("END") {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    screen
+}
+
+#[test]
+fn a_program_that_asked_is_told_about_focus() {
+    let script = "printf '\\033[?1004h'; read -r line; printf 'GOT[%s]END' \"$line\" | cat -v";
+    assert!(
+        focus_echo(script, false, true).contains("GOT[^[[O]END"),
+        "focus lost reaches the program"
+    );
+    assert!(
+        focus_echo(script, true, true).contains("GOT[^[[I]END"),
+        "focus gained reaches the program"
+    );
+}
+
+#[test]
+fn a_program_that_did_not_ask_is_not_told() {
+    let script = "read -r line; printf 'GOT[%s]END' \"$line\" | cat -v";
+    assert!(focus_echo(script, true, false).contains("GOT[]END"));
+}

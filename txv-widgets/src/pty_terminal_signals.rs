@@ -35,6 +35,20 @@ impl PtyTerminal {
         self.signals.unread()
     }
 
+    /// Tell the program that the outer terminal gained or lost focus, if it
+    /// asked for that (`CSI ?1004h`; Kiro does).
+    pub fn report_focus(&mut self, focused: bool) {
+        if !self.termbuf.focus_reporting() {
+            return;
+        }
+        let seq: &[u8] = if focused {
+            b"\x1b[I"
+        } else {
+            b"\x1b[O"
+        };
+        self.write_input(seq);
+    }
+
     /// What the agent in the terminal last said it is doing (until its turn ends).
     pub fn agent_activity(&self) -> Option<&str> {
         self.signals.activity()

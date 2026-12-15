@@ -11,3 +11,7 @@ mod program_impl;
 
 pub use command_context::CommandContext;
 pub use program_impl::Program;
+
+#[cfg(test)]
+#[path = "tests_backend_command.rs"]
+mod tests_backend_command;

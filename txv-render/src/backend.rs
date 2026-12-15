@@ -64,7 +64,8 @@ impl Backend for CrosstermBackend {
             io::stdout(),
             terminal::EnterAlternateScreen,
             cursor::Hide,
-            ct_event::EnableBracketedPaste
+            ct_event::EnableBracketedPaste,
+            ct_event::EnableFocusChange
         )
         .ok();
     }
@@ -72,6 +73,7 @@ impl Backend for CrosstermBackend {
     fn leave(&mut self) {
         execute!(
             io::stdout(),
+            ct_event::DisableFocusChange,
             ct_event::DisableBracketedPaste,
             cursor::Show,
             terminal::LeaveAlternateScreen
@@ -114,6 +116,8 @@ impl Backend for CrosstermBackend {
                 Ok(ct_event::Event::Resize(w, h)) => return Some(Event::Resize(w, h)),
                 Ok(ct_event::Event::Mouse(m)) => return translate_mouse(m),
                 Ok(ct_event::Event::Paste(s)) => return Some(Event::Paste(s)),
+                Ok(ct_event::Event::FocusGained) => return Some(focus_changed(true)),
+                Ok(ct_event::Event::FocusLost) => return Some(focus_changed(false)),
                 _ => {}
             }
         }
@@ -179,3 +183,12 @@ impl Drop for CrosstermBackend {
 #[cfg(test)]
 #[path = "backend_tests.rs"]
 mod tests;
+
+/// The command a focus change of the outer terminal becomes.
+fn focus_changed(focused: bool) -> Event {
+    Event::Command {
+        id: txv_core::commands::CM_FOCUS_CHANGED,
+        data: Some(Box::new(focused)),
+        broadcast: false,
+    }
+}

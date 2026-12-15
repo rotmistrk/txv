@@ -47,6 +47,8 @@ pub struct TermBuf {
     signals: Vec<TermSignal>,
     /// Background colour to report for `OSC 11;?`.
     bg_report: Option<(u8, u8, u8)>,
+    /// The program asked for focus reports (`CSI ?1004h`).
+    focus_reporting: bool,
     /// When true, swallow all output until ESC \ (string terminator).
     swallow_until_st: bool,
     /// Saw ESC while in swallow mode (next byte might be \).
@@ -84,6 +86,7 @@ impl TermBuf {
             osc_title: None,
             signals: Vec::new(),
             bg_report: None,
+            focus_reporting: false,
             swallow_until_st: false,
             swallow_saw_esc: false,
             scrollback: Scrollback::new(scrollback_limit),
@@ -119,6 +122,7 @@ impl TermBuf {
                 screen_switch: &mut self.screen_switch,
                 signals: &mut self.signals,
                 bg_report: self.bg_report,
+                focus_reporting: &mut self.focus_reporting,
             };
             self.parser.advance(&mut performer, byte);
             if let Some(switch) = self.screen_switch.take() {
@@ -156,6 +160,11 @@ impl TermBuf {
         for signal in std::mem::take(&mut self.signals) {
             visitor(signal);
         }
+    }
+
+    /// True when the program asked to be told about focus changes (`CSI ?1004h`).
+    pub fn focus_reporting(&self) -> bool {
+        self.focus_reporting
     }
 
     /// Colour to answer when a program asks for the background (`OSC 11;?`).

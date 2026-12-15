@@ -24,6 +24,10 @@ pub const CM_REPAINT: CommandId = 10;
 /// Handled by any GroupState in postprocess: finds child by view_id, sets origin + size.
 pub const CM_REPOSITION: CommandId = 11;
 
+/// The terminal kairn runs in gained (`true`) or lost (`false`) focus.
+/// Data: `Box<bool>`. Sent by backends that support focus reporting.
+pub const CM_FOCUS_CHANGED: CommandId = 12;
+
 /// End of txv-core command range. Widgets use IDs above this.
 pub const CM_CORE_MAX: CommandId = 99;
 

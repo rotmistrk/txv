@@ -33,6 +33,8 @@ pub(super) struct Performer<'a> {
     pub(crate) signals: &'a mut Vec<TermSignal>,
     /// Colour answered to `OSC 11;?`, when the host configured one.
     pub(crate) bg_report: Option<(u8, u8, u8)>,
+    /// The program asked for focus reports (`CSI ?1004h`).
+    pub(crate) focus_reporting: &'a mut bool,
 }
 
 impl Performer<'_> {

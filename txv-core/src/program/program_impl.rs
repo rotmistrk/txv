@@ -81,6 +81,19 @@ impl Program {
         backend.leave();
     }
 
+    /// One event from the backend, for `run_cycles`: lay out on a resize; a
+    /// command goes through the sink (views, then the app handler), as in `run()`.
+    fn take_backend_event(&mut self, event: Event) {
+        if let Event::Resize(nw, nh) = &event {
+            self.layout(*nw, *nh);
+        }
+        if matches!(event, Event::Command { .. }) {
+            self.sink.push(event);
+        } else {
+            self.group.dispatch(&event);
+        }
+    }
+
     fn poll_and_dispatch(&mut self, backend: &mut dyn Backend) {
         let Some(event) = backend.poll_event(Duration::from_millis(50)) else {
             self.group.dispatch(&Event::Tick);
@@ -93,6 +106,9 @@ impl Program {
         };
         if let Event::Resize(nw, nh) = event {
             self.coalesce_resize(backend, nw, nh);
+        } else if matches!(event, Event::Command { .. }) {
+            // A command from the backend (focus change) reaches the views and the app handler.
+            self.sink.push(event);
         } else {
             self.group.dispatch(&event);
         }
@@ -131,10 +147,7 @@ impl Program {
             // before the next: a view created or changed by an event is drawn
             // before it sees a Tick.
             while let Some(event) = backend.poll_event(Duration::ZERO) {
-                if let Event::Resize(nw, nh) = &event {
-                    self.layout(*nw, *nh);
-                }
-                self.group.dispatch(&event);
+                self.take_backend_event(event);
 
                 if self.drain_commands(handler) {
                     self.draw_and_flush(backend);

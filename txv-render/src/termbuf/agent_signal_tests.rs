@@ -75,3 +75,15 @@ fn a_bad_message_is_dropped_but_the_state_is_kept() {
         vec![TermSignal::AgentState(AgentPhase::Working)]
     );
 }
+
+#[test]
+fn focus_reporting_follows_mode_1004() {
+    let mut t = TermBuf::new(40, 5);
+    assert!(!t.focus_reporting());
+    t.process(b"\x1b[?1004h");
+    assert!(t.focus_reporting());
+    t.process(b"\x1b[?1004l");
+    assert!(!t.focus_reporting());
+    t.process(b"\x1b[?2004;1004h");
+    assert!(t.focus_reporting(), "set together with another mode");
+}

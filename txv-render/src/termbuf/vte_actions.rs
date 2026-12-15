@@ -4,6 +4,18 @@ use super::screen_switch::ScreenSwitch;
 use super::signal::TermSignal;
 use super::vte_handler::Performer;
 
+impl Performer<'_> {
+    /// `CSI ? Pm h` / `l`: focus reporting (1004) and the alternate screen.
+    fn private_mode(&mut self, modes: &[u16], on: bool) {
+        if modes.contains(&1004) {
+            *self.focus_reporting = on;
+        }
+        if let Some(switch) = modes.iter().find_map(|m| ScreenSwitch::for_mode(*m, on)) {
+            *self.screen_switch = Some(switch);
+        }
+    }
+}
+
 impl vte::Perform for Performer<'_> {
     fn print(&mut self, c: char) {
         self.put_char(c);
@@ -53,12 +65,7 @@ impl vte::Perform for Performer<'_> {
             ('r', []) => self.csi_set_scroll_region(p1, &ps),
             ('h', [b'?']) if p1 == 25 => *self.cursor_visible = true,
             ('l', [b'?']) if p1 == 25 => *self.cursor_visible = false,
-            ('h' | 'l', [b'?']) => {
-                let on = action == 'h';
-                if let Some(switch) = ps.iter().find_map(|m| ScreenSwitch::for_mode(*m, on)) {
-                    *self.screen_switch = Some(switch);
-                }
-            }
+            ('h' | 'l', [b'?']) => self.private_mode(&ps, action == 'h'),
             ('s', []) => *self.saved_cursor = (*self.cursor_x, *self.cursor_y),
             ('u', []) => {
                 *self.cursor_x = self.saved_cursor.0;
