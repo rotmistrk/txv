@@ -35,6 +35,11 @@ impl PtyTerminal {
         self.signals.unread()
     }
 
+    /// What the agent in the terminal last said it is doing (until its turn ends).
+    pub fn agent_activity(&self) -> Option<&str> {
+        self.signals.activity()
+    }
+
     /// Working directory the program reported through OSC 7 / 1337.
     pub fn reported_cwd(&self) -> Option<&str> {
         self.signals.cwd()

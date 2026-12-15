@@ -22,7 +22,7 @@ use alt_screen::MainScreen;
 use row::Row;
 use screen_switch::ScreenSwitch;
 use scrollback::Scrollback;
-pub use signal::{AgentPhase, ProgressState, PromptMark, TermSignal};
+pub use signal::{AgentPhase, BlockedOn, ProgressState, PromptMark, TermSignal};
 pub use tcell::TCell;
 use vte_handler::Performer;
 
@@ -245,6 +245,10 @@ mod tests;
 #[cfg(test)]
 #[path = "signal_tests.rs"]
 mod signal_tests;
+
+#[cfg(test)]
+#[path = "agent_signal_tests.rs"]
+mod agent_signal_tests;
 
 #[cfg(test)]
 #[path = "alt_screen_tests.rs"]

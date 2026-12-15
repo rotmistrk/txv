@@ -14,6 +14,12 @@ impl Performer<'_> {
             Some(OscEvent::Title(t)) => *self.osc_title = Some(t),
             Some(OscEvent::Signal(s)) => self.emit_signal(s),
             Some(OscEvent::BackgroundQuery) => self.answer_background_query(),
+            Some(OscEvent::Agent { phase, message }) => {
+                if let Some(text) = message {
+                    self.emit_signal(TermSignal::AgentActivity(text));
+                }
+                self.emit_signal(TermSignal::AgentState(phase));
+            }
             None => {}
         }
     }

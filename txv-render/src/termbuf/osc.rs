@@ -1,7 +1,7 @@
 //! Parse OSC sequences into events. Pure functions: bytes in, event out.
 
 use super::base64;
-use super::signal::{AgentPhase, ProgressState, PromptMark, TermSignal};
+use super::signal::{AgentPhase, BlockedOn, ProgressState, PromptMark, TermSignal};
 
 /// Longest notification text kept, in characters.
 const MAX_TEXT_CHARS: usize = 512;
@@ -13,6 +13,11 @@ pub(super) enum OscEvent {
     Signal(TermSignal),
     /// `OSC 11;?`: the program asks for the background colour.
     BackgroundQuery,
+    /// `OSC 7501`: an agent state, with what it is doing when it says.
+    Agent {
+        phase: AgentPhase,
+        message: Option<String>,
+    },
 }
 
 /// Parse the `;`-separated parameters of one OSC sequence.
@@ -59,16 +64,21 @@ fn background_query(args: &[&[u8]]) -> Option<OscEvent> {
 }
 
 fn agent_state(args: &[&[u8]]) -> Option<OscEvent> {
-    let first = args.first()?;
-    let value = text(first);
-    let state = value.split(':').find_map(|kv| kv.strip_prefix("state="));
-    let phase = match state {
+    let value = text(args.first()?);
+    let field = |key: &str| value.split(':').find_map(|kv| kv.strip_prefix(key));
+    let phase = match field("state=") {
         Some("idle") => AgentPhase::Idle,
         Some("working") => AgentPhase::Working,
         Some("done") => AgentPhase::Done,
+        Some("blocked") if field("kind=") == Some("permission") => AgentPhase::Blocked(BlockedOn::Permission),
+        Some("blocked") => AgentPhase::Blocked(BlockedOn::Other),
         _ => return None,
     };
-    signal(TermSignal::AgentState(phase))
+    let message = field("msg=")
+        .and_then(|m| base64::decode(m.as_bytes()))
+        .map(|bytes| limited(&text(&bytes)))
+        .filter(|m| !m.is_empty());
+    Some(OscEvent::Agent { phase, message })
 }
 
 fn osc9(args: &[&[u8]]) -> Option<OscEvent> {

@@ -29,28 +29,6 @@ fn notify(title: Option<&str>, body: &str) -> TermSignal {
 }
 
 #[test]
-fn kiro_states_are_agent_phases() {
-    assert_eq!(
-        one(b"\x1b]7501;state=idle:app=kiro-cli\x1b\\"),
-        Some(TermSignal::AgentState(AgentPhase::Idle))
-    );
-    assert_eq!(
-        one(b"\x1b]7501;state=working:app=kiro-cli\x07"),
-        Some(TermSignal::AgentState(AgentPhase::Working))
-    );
-    assert_eq!(
-        one(b"\x1b]7501;state=done\x07"),
-        Some(TermSignal::AgentState(AgentPhase::Done))
-    );
-}
-
-#[test]
-fn unknown_agent_state_is_ignored() {
-    assert!(signals(b"\x1b]7501;state=dancing:app=x\x07").is_empty());
-    assert!(signals(b"\x1b]7501;nonsense\x07").is_empty());
-}
-
-#[test]
 fn progress_states() {
     let p = one;
     assert_eq!(p(b"\x1b]9;4;0\x07"), Some(TermSignal::Progress(ProgressState::Clear)));
