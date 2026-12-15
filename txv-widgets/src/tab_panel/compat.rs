@@ -1,5 +1,7 @@
 //! Additional TabPanel APIs: compat methods, by-ID, by-title (deprecated).
 
+use std::mem;
+
 use txv_core::prelude::*;
 
 use super::tab_dropdown_source::TabDropdownSource;
@@ -28,6 +30,28 @@ impl TabPanel {
             return None;
         }
         self.remove_tab(self.bar().active_index())
+    }
+
+    /// Put `view` in tab `idx` instead of its current view, keeping the
+    /// title, the position and the activity order. Returns the old view.
+    pub fn replace_view(&mut self, idx: usize, view: Box<dyn View>) -> Option<Box<dyn View>> {
+        if idx >= self.tab_count() {
+            return None;
+        }
+        let gi = idx + 1;
+        let active = idx == self.bar().active_index();
+        let slot = self.group.child_mut(gi)?;
+        if active {
+            slot.unselect();
+        }
+        let old = mem::replace(slot, view);
+        if active {
+            self.set_active(idx);
+        } else {
+            self.group.set_child_visible(gi, false);
+            self.relayout();
+        }
+        Some(old)
     }
 
     /// Check if a tab can be closed.

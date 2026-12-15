@@ -304,3 +304,5 @@ impl TabPanel {
 mod tests;
 #[cfg(test)]
 mod tests_identity;
+#[cfg(test)]
+mod tests_replace;
