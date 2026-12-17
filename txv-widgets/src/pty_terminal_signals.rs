@@ -1,6 +1,7 @@
 //! PtyTerminal: fold program signals (OSC, bell) into tab state.
 
 use txv_core::palette::{palette, StyleId};
+use txv_render::termbuf::TermSignal;
 
 use crate::pty_signals::SignalBadge;
 use crate::pty_terminal::PtyTerminal;
@@ -28,6 +29,13 @@ impl PtyTerminal {
     /// The badge the program's own signals call for, if it sent any.
     pub fn signal_badge(&self) -> Option<SignalBadge> {
         self.signals.badge()
+    }
+
+    /// Fold in a signal the host learned about from outside the byte stream,
+    /// for instance from an agent's hook.
+    pub fn apply_signal(&mut self, signal: TermSignal) {
+        let focused = self.state.is_focused();
+        self.signals.apply(signal, focused);
     }
 
     /// Notifications and bells since this terminal was last focused.

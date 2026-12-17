@@ -54,6 +54,8 @@ mod pty_signals_tests;
 #[cfg(test)]
 mod pty_signals_wait_tests;
 pub mod pty_terminal;
+#[cfg(test)]
+mod pty_terminal_apply_signal_tests;
 mod pty_terminal_handle;
 mod pty_terminal_pin;
 #[cfg(test)]
