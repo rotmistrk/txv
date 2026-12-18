@@ -12,8 +12,10 @@ use crate::view::key_state::KeyState;
 
 impl<D: EditorViewDelegate> EditorView<D> {
     pub(super) fn handle_impl(&mut self, event: &Event) -> HandleResult {
+        let from_line = self.editor.cursor_line();
         if self.cmdline_active {
             let r = self.handle_cmdline_event(event);
+            self.settle_after(from_line);
             self.flush_delegate();
             return r;
         }
@@ -34,8 +36,21 @@ impl<D: EditorViewDelegate> EditorView<D> {
             Event::Key(key) => self.handle_key(*key),
             _ => HandleResult::Ignored,
         };
+        self.settle_after(from_line);
         self.flush_delegate();
         result
+    }
+
+    /// Let the delegate move the cursor again when a key moved it off `from_line`.
+    fn settle_after(&mut self, from_line: usize) {
+        if self.editor.cursor_line() == from_line {
+            return;
+        }
+        if self.delegate.settle_cursor(&mut self.editor, from_line) {
+            self.ensure_cursor_visible();
+            self.group.mark_dirty();
+            self.delegate.on_cursor_moved(&self.editor);
+        }
     }
 
     fn flush_delegate(&mut self) {

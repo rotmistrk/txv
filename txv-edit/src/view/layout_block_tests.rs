@@ -43,6 +43,20 @@ impl EditorViewDelegate for BlockDelegate {
         }
         (FIRST < line && line <= LAST).then(LineLayout::hidden)
     }
+
+    /// Never rest inside the hidden lines: past the block going down, on its first line going up.
+    fn settle_cursor(&mut self, editor: &mut Editor, from_line: usize) -> bool {
+        let line = editor.cursor_line();
+        if line <= FIRST || line > LAST {
+            return false;
+        }
+        editor.set_cursor_line(if from_line < line {
+            LAST + 1
+        } else {
+            FIRST
+        });
+        true
+    }
 }
 
 fn view(picture_rows: usize, lines: usize) -> (EditorView<BlockDelegate>, Arc<AtomicUsize>) {
@@ -139,4 +153,22 @@ fn a_picture_taller_than_the_view_scrolls_to_its_anchor_row() {
         !rows.iter().any(|r| r.contains("pic-0 ") || r.ends_with("pic-0")),
         "{rows:?}"
     );
+}
+
+fn press(v: &mut EditorView<BlockDelegate>, ch: char) {
+    v.handle(&Event::Key(KeyEvent::new(KeyCode::Char(ch), KeyMod::default())));
+}
+
+#[test]
+fn the_cursor_steps_over_the_hidden_lines() {
+    let (mut v, _) = view(3, 20);
+    v.editor_mut().set_cursor_line(FIRST - 1);
+    press(&mut v, 'j');
+    assert_eq!(v.editor().cursor_line(), FIRST, "onto the block");
+    press(&mut v, 'j');
+    assert_eq!(v.editor().cursor_line(), LAST + 1, "past the block");
+    press(&mut v, 'k');
+    assert_eq!(v.editor().cursor_line(), FIRST, "back onto the block, not into it");
+    press(&mut v, 'k');
+    assert_eq!(v.editor().cursor_line(), FIRST - 1);
 }

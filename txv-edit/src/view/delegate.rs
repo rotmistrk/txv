@@ -97,6 +97,13 @@ pub trait EditorViewDelegate: Send {
 
     fn on_action_post(&mut self, _action: &EditorAction, _editor: &Editor) {}
     fn on_cursor_moved(&mut self, _editor: &Editor) {}
+
+    /// After a key (or a command line) moved the cursor off line
+    /// `from_line`: the delegate may move it again, for instance out of
+    /// lines it hides inside a picture. True when it did.
+    fn settle_cursor(&mut self, _editor: &mut Editor, _from_line: usize) -> bool {
+        false
+    }
     fn on_mode_changed(&mut self, _old: EditorMode, _new: EditorMode, _editor: &Editor) {}
     /// The editor got the focus.
     fn on_focus(&mut self, _editor: &Editor) {}
