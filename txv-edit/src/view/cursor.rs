@@ -27,6 +27,9 @@ impl<D: EditorViewDelegate> EditorView<D> {
         }
         let sticky_h = sticky_line_count(&self.editor);
         let avail = self.group.bounds().w().saturating_sub(gw) as usize;
+        if self.cursor_line_hides_cursor(line, avail) {
+            return None;
+        }
         let laid_out = self.delegate_cursor(line, avail);
         let y = self.compute_cursor_y(line, scroll, avail, sticky_h, laid_out)?;
         let x = match laid_out {
@@ -42,6 +45,15 @@ impl<D: EditorViewDelegate> EditorView<D> {
         };
         let shape = self.cursor_shape(mode)?;
         Some(CursorRequest::new(x, y, shape))
+    }
+
+    /// True when the delegate draws the cursor line without a cursor.
+    fn cursor_line_hides_cursor(&self, line: usize, avail: usize) -> bool {
+        self.delegate.has_line_layouts()
+            && self
+                .delegate
+                .line_layout(&self.editor, line, avail)
+                .is_some_and(|l| l.cursor_is_hidden())
     }
 
     /// (row, x) of the cursor inside a delegate-drawn cursor line.

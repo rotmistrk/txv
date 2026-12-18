@@ -14,6 +14,8 @@ mod highlight_range;
 #[cfg(test)]
 mod key_hook_tests;
 mod key_state;
+#[cfg(test)]
+mod layout_block_tests;
 mod layout_cell;
 #[cfg(test)]
 mod layout_tests;

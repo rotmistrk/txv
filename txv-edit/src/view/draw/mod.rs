@@ -15,6 +15,7 @@ use crate::editor::motions::match_bracket;
 use crate::editor::Editor;
 use crate::highlight::{HighlightCache, Highlighter, HlSpan};
 use crate::view::delegate::EditorViewDelegate;
+use crate::view::line_layout::LineLayout;
 
 pub(crate) use line_draw::LineDraw;
 
@@ -49,8 +50,12 @@ pub fn build_draw_params<D: EditorViewDelegate>(
     } else {
         None
     };
-    let total_lines = editor.buf().line_count();
-    let viewport_end = (scroll + h as usize).min(total_lines);
+    let viewport_end = viewport_end(
+        editor,
+        delegate,
+        (scroll, h as usize, row_skip),
+        w.saturating_sub(gutter_w) as usize,
+    );
     let rainbow_maps = rainbow::compute_rainbow_maps(editor, scroll, viewport_end);
     DrawParams {
         h,
@@ -68,6 +73,29 @@ pub fn build_draw_params<D: EditorViewDelegate>(
         matchparen_pos,
         rainbow_maps,
     }
+}
+
+/// The line after the last one a draw pass may reach: `view` is (first line,
+/// rows, rows of the first line scrolled off). Lines a delegate hides take no
+/// rows, so more lines than rows can be on screen.
+fn viewport_end<D: EditorViewDelegate>(
+    editor: &Editor,
+    delegate: &D,
+    view: (usize, usize, usize),
+    avail: usize,
+) -> usize {
+    let (scroll, rows, skip) = view;
+    let total = editor.buf().line_count();
+    let plain = (scroll + rows).min(total);
+    if !delegate.has_line_layouts() {
+        return plain;
+    }
+    let (mut used, mut line) = (0, scroll);
+    while line < total && used < rows + skip {
+        used += delegate.line_layout(editor, line, avail).map_or(1, |l| l.height());
+        line += 1;
+    }
+    line.max(plain)
 }
 
 /// Compute the total gutter width for an editor + delegate.
@@ -98,8 +126,7 @@ pub fn draw_editor<D: EditorViewDelegate>(
 
     buf.fill(' ', Style::default());
     let params = build_draw_params(editor, delegate, w, h, row_skip);
-    let total_lines = editor.buf().line_count();
-    let viewport_end = (params.scroll + h as usize).min(total_lines);
+    let viewport_end = viewport_end(editor, delegate, (params.scroll, h as usize, row_skip), params.avail);
     let spans = highlight_viewport(editor, hl_cache, highlighter, params.scroll, viewport_end);
 
     let sticky_lines = sticky::compute_sticky_lines(editor, params.scroll);
@@ -123,8 +150,13 @@ fn draw_viewport_lines<D: EditorViewDelegate>(
     let mut row = start_row;
     let mut line_idx = params.scroll;
     while row < params.h as usize && line_idx < viewport_end {
+        let layout = delegate.line_layout(editor, line_idx, params.avail);
+        if layout.as_ref().is_some_and(LineLayout::is_hidden) {
+            line_idx += 1;
+            continue;
+        }
         gutter::draw_gutter(buf, editor, delegate, line_idx, row as u16, params);
-        if let Some(layout) = delegate.line_layout(editor, line_idx, params.avail) {
+        if let Some(layout) = layout {
             let skip = if line_idx == params.scroll {
                 params.row_skip
             } else {

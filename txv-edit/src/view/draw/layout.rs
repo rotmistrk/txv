@@ -29,6 +29,9 @@ pub(super) fn draw_line_layout(
             }
         }
         draw_cells(buf, cells, y as u16, p);
+        if let (Some((ch, style)), true) = (layout.gutter_mark(), p.gutter_w > 0) {
+            buf.put(p.gutter_w - 1, y as u16, ch, style);
+        }
     }
     start_row + layout.height().saturating_sub(skip).max(1)
 }
