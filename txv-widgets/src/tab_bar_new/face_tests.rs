@@ -75,3 +75,11 @@ fn a_label_from_text_is_never_split() {
     let renamed = TabLabel::named("Kiro", "a").with_name(Some("b"));
     assert_eq!(renamed, TabLabel::named("Kiro", "b"));
 }
+
+#[test]
+fn a_long_kind_is_cut_too() {
+    let mut bar = TabBar::new(TabBarMode::Static);
+    bar.add_tab("a".repeat(70));
+    let text = bar.text(0).unwrap();
+    assert!(text.ends_with('…') && text.chars().count() == 60, "{text}");
+}

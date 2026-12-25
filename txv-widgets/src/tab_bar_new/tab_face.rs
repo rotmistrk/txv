@@ -7,6 +7,8 @@ use txv_core::prelude::*;
 use super::draw::truncate_title;
 use crate::tab_label::TabLabel;
 
+/// Longest kind shown, in characters (a file name can be a tab's kind).
+const KIND_MAX: usize = 60;
 /// Longest name shown, in characters.
 const NAME_MAX: usize = 24;
 /// Longest view title shown, in characters.
@@ -40,7 +42,7 @@ impl TabFace {
     /// Everything but the badge: `kind│name│title •` and `│status`.
     pub(crate) fn text_without_badge(&self) -> String {
         let sep = glyphs().chrome().label_separator();
-        let mut parts = vec![self.label.kind().to_string()];
+        let mut parts = vec![truncate_title(self.label.kind(), KIND_MAX)];
         if let Some(name) = self.label.name() {
             parts.push(truncate_title(name, NAME_MAX));
         }
