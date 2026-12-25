@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 use txv_core::cell::Color;
 
+use crate::entry_policy::{EntryKind, EntryPolicy};
+
 pub(crate) use crate::tree_node::TreeNode;
 
 /// Filesystem tree data provider.
@@ -38,6 +40,8 @@ pub struct FileTreeData {
     pub(crate) has_match_below: Vec<bool>,
     /// Whether all directories have been recursively loaded.
     pub(crate) fully_loaded: bool,
+    /// Which entries are shown, skipped or hidden (none: all shown).
+    pub(crate) policy: Option<Box<dyn EntryPolicy>>,
 }
 
 impl FileTreeData {
@@ -86,6 +90,7 @@ impl FileTreeData {
             match_positions: HashMap::new(),
             has_match_below: Vec::new(),
             fully_loaded: false,
+            policy: None,
         }
     }
 
@@ -111,7 +116,39 @@ impl FileTreeData {
             expanded: false,
             parent: None,
             ignored: false,
+            skipped: false,
         }
+    }
+
+    /// Decide with `policy` which entries are shown, skipped or hidden, and
+    /// reload. `None`: show everything.
+    pub fn set_entry_policy(&mut self, policy: Option<Box<dyn EntryPolicy>>) {
+        self.policy = policy;
+        self.refresh();
+        self.rebuild_visible();
+    }
+
+    /// How the policy treats `path` (shown when there is none).
+    pub(crate) fn entry_kind(&self, path: &Path) -> EntryKind {
+        match &self.policy {
+            Some(policy) => policy.kind(self.root_for(path), path),
+            None => EntryKind::Shown,
+        }
+    }
+
+    /// How deep filtering may load below the root of node `id`.
+    pub(crate) fn load_depth(&self, id: usize, cap: usize) -> usize {
+        let root = self.root_of(id);
+        let depth = self.policy.as_ref().and_then(|p| p.load_depth(root));
+        depth.map_or(cap, |d| d.min(cap))
+    }
+
+    /// The root `path` is under (the primary root when none matches).
+    fn root_for(&self, path: &Path) -> &Path {
+        self.extra_roots
+            .iter()
+            .find(|r| path.starts_with(r))
+            .map_or(self.root.as_path(), |r| r.as_path())
     }
 
     /// Whether this is a multi-root tree (roots shown as top-level nodes).

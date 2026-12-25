@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use ignore::WalkBuilder;
 
+use crate::entry_policy::EntryKind;
 use crate::file_tree::{FileTreeData, TreeNode};
 
 impl FileTreeData {
@@ -26,7 +27,9 @@ impl FileTreeData {
                 continue;
             }
             tracked_paths.insert(path.clone());
-            let node = Self::make_node(path, parent, depth, false);
+            let Some(node) = self.policy_node(path, parent, depth, false) else {
+                continue;
+            };
             if node.is_dir {
                 dirs.push(node);
             } else {
@@ -40,6 +43,17 @@ impl FileTreeData {
         self.nodes.extend(files);
         self.nodes.extend(ignored_dirs);
         self.nodes.extend(ignored_files);
+    }
+
+    /// The node for `path` as the entry policy has it; `None` when hidden.
+    fn policy_node(&self, path: PathBuf, parent: Option<usize>, depth: usize, ignored: bool) -> Option<TreeNode> {
+        let kind = self.entry_kind(&path);
+        if kind == EntryKind::Hidden {
+            return None;
+        }
+        let mut node = Self::make_node(path, parent, depth, ignored);
+        node.skipped = kind == EntryKind::Skipped;
+        Some(node)
     }
 
     fn make_node(path: PathBuf, parent: Option<usize>, depth: usize, ignored: bool) -> TreeNode {
@@ -56,6 +70,7 @@ impl FileTreeData {
             expanded: false,
             parent,
             ignored,
+            skipped: false,
         }
     }
 
@@ -87,7 +102,9 @@ impl FileTreeData {
             if !self.show_hidden && label.starts_with('.') {
                 continue;
             }
-            let node = Self::make_node(path, parent, depth, true);
+            let Some(node) = self.policy_node(path, parent, depth, true) else {
+                continue;
+            };
             if node.is_dir {
                 ignored_dirs.push(node);
             } else {
@@ -120,7 +137,7 @@ impl FileTreeData {
         for id in ids {
             let node = &self.nodes[id];
             // Skip ignored nodes during filter unless they are expanded
-            if !self.filter.is_empty() && node.ignored && !node.expanded {
+            if !self.filter.is_empty() && (node.ignored || node.skipped) && !node.expanded {
                 continue;
             }
             if !self.filter.is_empty() && !ancestor_matched && !self.node_passes_filter(id) {

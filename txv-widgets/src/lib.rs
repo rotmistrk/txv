@@ -16,6 +16,7 @@ mod dropdown_draw;
 mod dropdown_handle;
 pub mod dropdown_menu;
 pub mod dropdown_source;
+pub mod entry_policy;
 pub mod file_list;
 pub(crate) mod file_list_entry;
 pub mod file_tree;
@@ -104,6 +105,7 @@ pub use dropdown_menu::{
     DropdownMenu, FilterMode, NumberMode, OpenSide, CM_DROPDOWN_CANCELLED, CM_DROPDOWN_CHANGED, CM_DROPDOWN_DONE,
 };
 pub use dropdown_source::DropdownSource;
+pub use entry_policy::{EntryKind, EntryPolicy};
 pub use file_list::FileListData;
 pub use file_tree::FileTreeData;
 pub use file_tree_filter::fuzzy_match_positions;

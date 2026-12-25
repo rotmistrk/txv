@@ -49,6 +49,11 @@ impl TreeData for FileTreeData {
 
     fn style(&self, id: usize) -> Style {
         let node = &self.nodes[id];
+        if node.skipped {
+            // Like a git-ignored entry, but told apart from one.
+            let dim = palette().style(StyleId::Dim);
+            return dim.with_attrs(dim.attrs().italic());
+        }
         if node.ignored {
             return palette().style(StyleId::Dim);
         }

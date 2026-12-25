@@ -33,7 +33,7 @@ impl FileTreeData {
         }
         let mut i = 0;
         while i < self.nodes.len() {
-            if self.should_expand_for_filter(i, &parents, MAX_DEPTH) {
+            if self.should_expand_for_filter(i, &parents, self.load_depth(i, MAX_DEPTH)) {
                 self.expand_for_filter(i, &mut parents);
             }
             i += 1;
@@ -59,6 +59,7 @@ impl FileTreeData {
             && self.nodes[i].depth < max_depth
             && self.nodes[i].label != ".git"
             && !self.nodes[i].ignored
+            && !self.nodes[i].skipped
     }
 
     /// Current filter text.
@@ -86,7 +87,7 @@ impl FileTreeData {
     /// Compute which nodes match the filter by name.
     fn compute_matches(&mut self) {
         for (id, node) in self.nodes.iter().enumerate() {
-            if node.ignored && !node.expanded {
+            if (node.ignored || node.skipped) && !node.expanded {
                 continue;
             }
             if let Some(positions) = fuzzy_match_positions(&node.label.to_lowercase(), &self.filter) {

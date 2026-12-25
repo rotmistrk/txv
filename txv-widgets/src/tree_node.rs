@@ -11,4 +11,6 @@ pub(crate) struct TreeNode {
     pub(crate) expanded: bool,
     pub(crate) parent: Option<usize>,
     pub(crate) ignored: bool,
+    /// Listed but not loaded on its own (an [`EntryPolicy`](crate::EntryPolicy) said so).
+    pub(crate) skipped: bool,
 }
