@@ -4,13 +4,14 @@ use super::types::SplitNode;
 use super::workspace_state::WorkspaceState;
 use super::TiledWorkspace;
 use crate::split_panel::SplitPanel;
+use crate::tab_label::TabLabel;
 use crate::tab_panel::TabPanel;
 
 impl TiledWorkspace {
     /// Split the focused panel in place: places `view` in a new second
     /// TabPanel subpanel. The original TabPanel stays in place.
     /// Returns true if split was created.
-    pub fn split_in_place(&mut self, view: Box<dyn txv_core::prelude::View>, title: &str) -> bool {
+    pub fn split_in_place(&mut self, view: Box<dyn txv_core::prelude::View>, label: TabLabel) -> bool {
         let idx = self.group.focused_index();
         if idx >= self.configs.len() || !self.configs[idx].splittable {
             return false;
@@ -24,7 +25,7 @@ impl TiledWorkspace {
             return false;
         }
         let mut new_tp = TabPanel::new(mode);
-        new_tp.insert_tab(title, view);
+        new_tp.insert_tab(label, view);
         sp.add_child(Box::new(new_tp), 0.5);
         sp.equalize();
         sp.set_focused(0); // keep focus on original pane

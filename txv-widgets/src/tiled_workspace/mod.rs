@@ -30,6 +30,7 @@ use std::any::Any;
 use txv_core::event::CommandId;
 use txv_core::prelude::*;
 
+use crate::tab_label::TabLabel;
 use crate::tab_panel::TabPanel;
 
 use keymap::WorkspaceKeymap;
@@ -163,9 +164,9 @@ impl TiledWorkspace {
     }
 
     /// Insert a tab into a panel.
-    pub fn insert_tab(&mut self, panel: PanelId, title: impl Into<String>, view: Box<dyn View>) {
+    pub fn insert_tab(&mut self, panel: PanelId, label: impl Into<TabLabel>, view: Box<dyn View>) {
         if let Some(p) = self.panel_mut(panel) {
-            p.insert_tab(title, view);
+            p.insert_tab(label, view);
         }
         self.recompute_layout();
     }

@@ -65,7 +65,7 @@ impl View for TabPanel {
                     child.handle(event);
                 }
             }
-            self.sync_subtitle();
+            self.sync_titles();
             return HandleResult::Ignored;
         }
         let prev_active = self.bar().active_index();

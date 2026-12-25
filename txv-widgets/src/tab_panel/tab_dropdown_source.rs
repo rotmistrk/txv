@@ -4,6 +4,7 @@ use txv_core::prelude::*;
 
 use super::tab_entry::TabEntry;
 use crate::dropdown_source::DropdownSource;
+use crate::tab_bar::TabFace;
 
 /// Source for the tab dropdown menu.
 pub(crate) struct TabDropdownSource {
@@ -11,20 +12,14 @@ pub(crate) struct TabDropdownSource {
 }
 
 impl TabDropdownSource {
-    pub(crate) fn from_parts(
-        titles: &[String],
-        dirty: &[bool],
-        badges: &[Option<String>],
-        badge_styles: &[Option<Style>],
-    ) -> Self {
-        let entries = titles
-            .iter()
-            .enumerate()
-            .map(|(i, t)| TabEntry {
-                label: t.clone(),
-                dirty: *dirty.get(i).unwrap_or(&false),
-                badge: badges.get(i).and_then(|b| b.clone()),
-                badge_style: badge_styles.get(i).and_then(|s| *s),
+    /// One entry per face, in the given order: its text, badge apart.
+    pub(crate) fn from_faces<'a>(faces: impl Iterator<Item = &'a TabFace>) -> Self {
+        let entries = faces
+            .map(|f| TabEntry {
+                label: f.text_without_badge(),
+                dirty: f.dirty,
+                badge: f.badge.clone(),
+                badge_style: f.badge_style,
             })
             .collect();
         Self { entries }

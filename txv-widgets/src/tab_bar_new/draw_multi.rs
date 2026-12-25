@@ -2,14 +2,14 @@
 
 use txv_core::prelude::*;
 
-use super::draw::truncate_title;
 use super::draw_multi_ctx::MultiDrawCtx;
 use super::draw_multi_seg_ctx::SegCtx;
+use super::tab_segment::TabSegment;
 use super::TabBar;
 
 impl TabBar {
     pub(crate) fn draw_multi(&mut self, w: u16) {
-        if self.titles.is_empty() {
+        if self.faces.is_empty() {
             return;
         }
         let order = self.display_order();
@@ -67,13 +67,14 @@ impl TabBar {
         &mut self,
         mut x: u16,
         w: u16,
-        segments: &[(usize, String, usize)],
+        segments: &[TabSegment],
         hidden_left: usize,
         ctx: &MultiDrawCtx,
     ) -> (u16, Color) {
         let mut prev_bg = ctx.fill_bg;
         let mut prev_active = false;
-        for (seg_idx, &(order_idx, ref text, text_len)) in segments.iter().enumerate() {
+        for (seg_idx, segment) in segments.iter().enumerate() {
+            let order_idx = segment.order_idx;
             let tab_idx = ctx.order[order_idx + ctx.vis_start];
             let display_pos = order_idx + ctx.vis_start;
             let ts = self.tab_style(display_pos, tab_idx);
@@ -87,7 +88,7 @@ impl TabBar {
                 prev_bg,
             };
             x = self.emit_separator(x, w, &seg, ctx, order_idx);
-            x = self.emit_tab_text(x, w, tab_idx, ts, text, text_len);
+            x = self.emit_tab_text(x, w, tab_idx, ts, segment);
             prev_bg = ts.bg;
             prev_active = is_active;
         }
@@ -95,43 +96,49 @@ impl TabBar {
     }
 
     /// Compute tab segments that fit in width, starting from scroll_offset.
-    fn compute_segments(&self, order: &[usize], avail_w: u16) -> Vec<(usize, String, usize)> {
+    fn compute_segments(&self, order: &[usize], avail_w: u16) -> Vec<TabSegment> {
         let mut segments = Vec::new();
         let mut used = 0u16;
         let badge_reserve = 5u16;
         for (i, &tab_idx) in order.iter().enumerate().skip(self.scroll_offset) {
-            let label = self.format_tab_label(i, tab_idx);
-            let len = label.chars().count();
-            let needed = len as u16 + 1;
+            let mut segment = self.format_tab_label(i, tab_idx);
+            segment.order_idx = i - self.scroll_offset;
+            let needed = segment.len as u16 + 1;
             if used + needed > avail_w.saturating_sub(badge_reserve) && !segments.is_empty() {
                 break;
             }
-            segments.push((i - self.scroll_offset, label, len));
+            segments.push(segment);
             used += needed;
         }
         segments
     }
 
-    fn format_tab_label(&self, display_pos: usize, tab_idx: usize) -> String {
-        let title = &self.titles[tab_idx];
-        let display_title = truncate_title(title, 60);
-        let num = self.number_label(display_pos, tab_idx);
-        let dirty = if self.dirty.get(tab_idx).copied().unwrap_or(false) {
-            " •"
-        } else {
-            ""
+    /// The index in front, then the face's text, badge last; padded with
+    /// spaces when there is no index.
+    fn format_tab_label(&self, display_pos: usize, tab_idx: usize) -> TabSegment {
+        let (body, badge) = match self.faces.get(tab_idx) {
+            Some(face) => (face.text_without_badge(), face.badge_text()),
+            None => (String::new(), String::new()),
         };
-        let badge = self.badge_str(tab_idx);
-        match num {
-            Some(c) => format!("{c}{display_title}{dirty}{badge}"),
-            None => format!(" {display_title}{dirty}{badge} "),
+        let (front, back) = match self.number_label(display_pos, tab_idx) {
+            Some(c) => (c.to_string(), ""),
+            None => (" ".to_string(), " "),
+        };
+        let before_badge = front.chars().count() + body.chars().count();
+        // The badge text starts with a space; the glyph comes after it.
+        let badge_at = (!badge.is_empty()).then_some(before_badge + 1);
+        let text = format!("{front}{body}{badge}{back}");
+        let len = text.chars().count();
+        TabSegment {
+            order_idx: 0,
+            text,
+            len,
+            badge_at,
         }
     }
 
-    pub(crate) fn badge_str(&self, tab_idx: usize) -> &str {
-        match self.badges.get(tab_idx) {
-            Some(Some(badge)) => badge.as_str(),
-            _ => "",
-        }
+    /// Tab `tab_idx`'s badge as drawn (with its leading space), or "".
+    pub(crate) fn badge_str(&self, tab_idx: usize) -> String {
+        self.faces.get(tab_idx).map(|f| f.badge_text()).unwrap_or_default()
     }
 }

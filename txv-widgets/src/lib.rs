@@ -78,6 +78,7 @@ pub mod status_indicators;
 pub mod status_items;
 #[path = "tab_bar_new/mod.rs"]
 pub mod tab_bar;
+pub mod tab_label;
 pub mod tab_panel;
 pub mod table;
 pub mod table_column;
@@ -129,6 +130,7 @@ pub use split_panel::{SplitDir, SplitPanel};
 pub use status_indicators::{BranchItem, CursorPos, ModeItem, PositionItem};
 pub use status_items::{ClockItem, KeyLabelItem, MessageItem, CM_STATUS_MESSAGE};
 pub use tab_bar::{TabBar, TabBarMode};
+pub use tab_label::TabLabel;
 pub use tab_panel::TabPanel;
 pub use table::Table;
 pub use table_column::Column;

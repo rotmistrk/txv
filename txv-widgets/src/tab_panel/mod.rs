@@ -8,8 +8,10 @@
 use txv_core::prelude::*;
 
 use crate::tab_bar::{TabBar, TabBarMode};
+use crate::tab_label::TabLabel;
 
 mod compat;
+mod dropdown;
 mod tab_dropdown_source;
 mod tab_entry;
 mod view_impl;
@@ -56,12 +58,12 @@ impl TabPanel {
             .expect("child 0 is TabBar")
     }
 
-    /// Insert a tab with a title and child view. Activates the new tab.
-    pub fn insert_tab(&mut self, title: impl Into<String>, view: Box<dyn View>) {
-        self.bar_mut().add_tab(title);
+    /// Insert a tab with a label and child view. Activates the new tab.
+    pub fn insert_tab(&mut self, label: impl Into<TabLabel>, view: Box<dyn View>) {
+        self.bar_mut().add_tab(label);
         // Group index = tab index + 1. Insert at that position, not at the
         // end: an open dropdown is the last group child. The bar already
-        // holds the new title, so its count is the new tab's group index.
+        // holds the new label, so its count is the new tab's group index.
         let new_idx = self.bar().tab_count();
         self.group.insert_at(new_idx, view);
         // New tab starts hidden; set_active will make it visible
@@ -95,11 +97,11 @@ impl TabPanel {
     }
 
     /// Take the active tab's view (for moving between panels).
-    pub fn take_active(&mut self) -> Option<(String, Box<dyn View>)> {
+    pub fn take_active(&mut self) -> Option<(TabLabel, Box<dyn View>)> {
         let idx = self.bar().active_index();
-        let title = self.bar().titles().get(idx).cloned()?;
+        let label = self.bar().label(idx).cloned()?;
         let view = self.remove_tab(idx)?;
-        Some((title, view))
+        Some((label, view))
     }
 
     /// Set active tab by index.
@@ -170,9 +172,14 @@ impl TabPanel {
         self.bar_mut().set_badge_styled(idx, badge, style);
     }
 
-    /// Set title of a tab.
-    pub fn set_title(&mut self, idx: usize, title: impl Into<String>) {
-        self.bar_mut().set_title(idx, title);
+    /// Set the label of a tab (a rename).
+    pub fn set_label(&mut self, idx: usize, label: TabLabel) {
+        self.bar_mut().set_label(idx, label);
+    }
+
+    /// Set the status word of a tab (shown before its badge).
+    pub fn set_status(&mut self, idx: usize, status: impl Into<String>) {
+        self.bar_mut().set_status(idx, status);
     }
 
     /// Set whether this panel is focused.
@@ -210,15 +217,14 @@ impl TabPanel {
         self.group.child_mut(gi).map(|v| &mut **v as &mut dyn View)
     }
 
-    /// Title of the active tab.
-    pub fn active_title(&self) -> Option<&str> {
-        let idx = self.bar().active_index();
-        self.bar().titles().get(idx).map(|s| s.as_str())
+    /// Label of the active tab.
+    pub fn active_label(&self) -> Option<&TabLabel> {
+        self.bar().label(self.bar().active_index())
     }
 
-    /// Tab title by index.
-    pub fn tab_title(&self, idx: usize) -> Option<&str> {
-        self.bar().titles().get(idx).map(|s| s.as_str())
+    /// Tab label by index.
+    pub fn tab_label(&self, idx: usize) -> Option<&TabLabel> {
+        self.bar().label(idx)
     }
 
     pub(crate) fn content_rect(&self) -> Rect {
@@ -227,24 +233,6 @@ impl TabPanel {
             return Rect::new(b.x(), b.y(), b.w(), 0);
         }
         Rect::new(b.x(), b.y() + 1, b.w(), b.h() - 1)
-    }
-
-    fn dropdown_width(&self) -> u16 {
-        let max_title = self.bar().titles().iter().map(|t| t.chars().count()).max().unwrap_or(4);
-        let max_badge_w = self
-            .bar()
-            .badges()
-            .iter()
-            .filter_map(|b| b.as_ref())
-            .map(|b| b.chars().count())
-            .max()
-            .unwrap_or(0);
-        let badge_w: usize = if max_badge_w > 0 || self.bar().dirty_flags().iter().any(|d| *d) {
-            max_badge_w.max(1) + 1
-        } else {
-            0
-        };
-        (max_title + 3 + badge_w) as u16 + 2
     }
 
     pub(crate) fn relayout(&mut self) {
@@ -304,5 +292,7 @@ impl TabPanel {
 mod tests;
 #[cfg(test)]
 mod tests_identity;
+#[cfg(test)]
+mod tests_label;
 #[cfg(test)]
 mod tests_replace;

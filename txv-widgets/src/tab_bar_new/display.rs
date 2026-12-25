@@ -9,11 +9,11 @@ impl TabBar {
     pub(crate) fn display_order(&self) -> Vec<usize> {
         match self.mode {
             TabBarMode::Single => vec![self.active],
-            TabBarMode::Static => (0..self.titles.len()).collect(),
+            TabBarMode::Static => (0..self.faces.len()).collect(),
             TabBarMode::Lru => {
                 let mut order = vec![self.active];
                 for &i in &self.lru_order {
-                    if i != self.active && i < self.titles.len() {
+                    if i != self.active && i < self.faces.len() {
                         order.push(i);
                     }
                 }

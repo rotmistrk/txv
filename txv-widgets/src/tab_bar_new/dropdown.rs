@@ -37,7 +37,7 @@ impl TabBar {
     }
 
     fn try_activate_number(&mut self, n: usize) -> HandleResult {
-        if self.titles.len() <= 1 {
+        if self.faces.len() <= 1 {
             return HandleResult::Ignored;
         }
         if n >= 1 && self.can_activate_number(n) {
@@ -57,7 +57,7 @@ impl TabBar {
         match self.mode {
             TabBarMode::Single | TabBarMode::Static => {
                 let idx = n.saturating_sub(1);
-                if idx < self.titles.len() {
+                if idx < self.faces.len() {
                     self.set_active(idx);
                 }
             }
@@ -67,11 +67,11 @@ impl TabBar {
 
     fn can_activate_number(&self, n: usize) -> bool {
         match self.mode {
-            TabBarMode::Single | TabBarMode::Static => n.saturating_sub(1) < self.titles.len(),
+            TabBarMode::Single | TabBarMode::Static => n.saturating_sub(1) < self.faces.len(),
             TabBarMode::Lru => {
                 let mut count = 0;
                 for &i in &self.lru_order {
-                    if i == self.active || i >= self.titles.len() {
+                    if i == self.active || i >= self.faces.len() {
                         continue;
                     }
                     count += 1;
@@ -87,7 +87,7 @@ impl TabBar {
     fn activate_lru_number(&mut self, n: usize) {
         let mut count = 0;
         for &i in &self.lru_order {
-            if i == self.active || i >= self.titles.len() {
+            if i == self.active || i >= self.faces.len() {
                 continue;
             }
             count += 1;

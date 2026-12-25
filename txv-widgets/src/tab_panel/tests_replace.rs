@@ -42,7 +42,7 @@ fn the_tab_keeps_its_title_and_position_and_gets_the_new_view() {
     let mut p = panel();
     let old = p.replace_view(0, named("a2"));
     assert_eq!(old.map(|v| v.title().to_string()).as_deref(), Some("a1"));
-    assert_eq!(p.tab_title(0), Some("A"));
+    assert_eq!(p.tab_label(0).map(|l| l.kind()), Some("A"));
     assert_eq!(p.tab_count(), 2);
     assert_eq!(p.view_at(0).map(|v| v.title().to_string()).as_deref(), Some("a2"));
     assert_eq!(p.active_index(), 1, "the active tab does not change");

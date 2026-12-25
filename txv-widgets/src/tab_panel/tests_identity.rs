@@ -7,6 +7,7 @@ use std::any::Any;
 use txv_core::prelude::*;
 
 use crate::tab_bar::TabBarMode;
+use crate::tab_label::TabLabel;
 use crate::tab_panel::TabPanel;
 
 /// A view that knows which tab it belongs to.
@@ -72,11 +73,11 @@ fn label_at(panel: &TabPanel, group_index: usize) -> Option<String> {
 /// child, and the single visible child must all be the same tab.
 fn assert_consistent(panel: &TabPanel, context: &str) {
     for i in 0..panel.tab_count() {
-        let title = panel.tab_title(i).map(str::to_string);
+        let title = panel.tab_label(i).map(|l| l.kind()).map(str::to_string);
         assert_eq!(title, label_at(panel, i + 1), "{context}: title/view mismatch at {i}");
     }
     let active = panel.active_index();
-    let active_title = panel.active_title().map(str::to_string);
+    let active_title = panel.active_label().map(|l| l.kind()).map(str::to_string);
     assert_eq!(
         label_at(panel, panel.group.focused_index()),
         active_title,
@@ -103,7 +104,7 @@ fn removing_tab_left_of_active_keeps_the_same_active_file() {
             panel.remove_tab(removed);
 
             let ctx = format!("active {active}, removed {removed}");
-            assert_eq!(panel.active_title(), Some(expected), "{ctx}");
+            assert_eq!(panel.active_label().map(|l| l.kind()), Some(expected), "{ctx}");
             assert_consistent(&panel, &ctx);
         }
     }
@@ -119,7 +120,7 @@ fn removing_tab_right_of_active_keeps_the_same_active_file() {
             panel.remove_tab(removed);
 
             let ctx = format!("active {active}, removed {removed}");
-            assert_eq!(panel.active_title(), Some(FILES[active]), "{ctx}");
+            assert_eq!(panel.active_label().map(|l| l.kind()), Some(FILES[active]), "{ctx}");
             assert_consistent(&panel, &ctx);
         }
     }
@@ -139,7 +140,7 @@ fn closing_the_active_tab_activates_a_neighbor_consistently() {
         } else {
             FILES[active - 1]
         };
-        assert_eq!(panel.active_title(), Some(expected), "{ctx}");
+        assert_eq!(panel.active_label().map(|l| l.kind()), Some(expected), "{ctx}");
         assert_consistent(&panel, &ctx);
     }
 }
@@ -170,8 +171,8 @@ fn take_active_leaves_panel_consistent() {
     let mut panel = panel_with_all_files(TabBarMode::Static);
     panel.set_active(4);
     let taken = panel.take_active().map(|(title, _)| title);
-    assert_eq!(taken.as_deref(), Some(FILES[4]));
-    assert_eq!(panel.active_title(), Some(FILES[5]));
+    assert_eq!(taken, Some(TabLabel::from(FILES[4])));
+    assert_eq!(panel.active_label().map(|l| l.kind()), Some(FILES[5]));
     assert_consistent(&panel, "after take_active");
 }
 
@@ -182,7 +183,7 @@ fn insert_while_dropdown_open_keeps_titles_on_their_views() {
     panel.insert_tab("late.rs", Labeled::boxed("late.rs"));
     for i in 0..panel.tab_count() {
         assert_eq!(
-            panel.tab_title(i).map(str::to_string),
+            panel.tab_label(i).map(|l| l.kind()).map(str::to_string),
             label_at(&panel, i + 1),
             "tab {i}"
         );

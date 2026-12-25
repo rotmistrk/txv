@@ -17,6 +17,8 @@ mod draw_multi_seg_ctx;
 mod dropdown;
 mod tab_bar_fill;
 mod tab_bar_palette;
+mod tab_face;
+mod tab_segment;
 mod tab_style;
 pub mod types;
 
@@ -26,16 +28,14 @@ pub use tab_bar_palette::TabBarPalette;
 pub use tab_style::TabStyle;
 pub use types::TabBarMode;
 
+pub(crate) use self::tab_face::TabFace;
+use crate::tab_label::TabLabel;
+
 /// The tab bar widget.
 pub struct TabBar {
     pub(crate) state: ViewState,
-    pub(crate) titles: Vec<String>,
-    pub(crate) dirty: Vec<bool>,
-    /// Per-tab badge string (e.g. activity indicator from glyphs).
-    /// None = no badge for that tab.
-    pub(crate) badges: Vec<Option<String>>,
-    /// Per-tab badge style override. None = use tab's own style.
-    pub(crate) badge_styles: Vec<Option<Style>>,
+    /// What each tab shows: label, view title, status, badge, dirty mark.
+    pub(crate) faces: Vec<TabFace>,
     pub(crate) active: usize,
     pub(crate) lru_order: Vec<usize>,
     pub(crate) mode: TabBarMode,
@@ -50,10 +50,7 @@ impl TabBar {
     pub fn new(mode: TabBarMode) -> Self {
         Self {
             state: ViewState::new(ViewOptions::default()),
-            titles: Vec::new(),
-            dirty: Vec::new(),
-            badges: Vec::new(),
-            badge_styles: Vec::new(),
+            faces: Vec::new(),
             active: 0,
             lru_order: Vec::new(),
             mode,
@@ -86,32 +83,23 @@ impl TabBar {
         self.handle_keys
     }
 
-    pub fn add_tab(&mut self, title: impl Into<String>) {
-        self.titles.push(title.into());
-        self.dirty.push(false);
-        self.badges.push(None);
-        self.badge_styles.push(None);
-        self.lru_order.push(self.titles.len() - 1);
+    pub fn add_tab(&mut self, label: impl Into<TabLabel>) {
+        self.faces.push(TabFace::new(label.into()));
+        self.lru_order.push(self.faces.len() - 1);
         self.state.mark_dirty();
     }
 
-    pub fn insert_tab(&mut self, pos: usize, title: impl Into<String>) {
-        self.titles.insert(pos, title.into());
-        self.dirty.insert(pos, false);
-        self.badges.insert(pos, None);
-        self.badge_styles.insert(pos, None);
+    pub fn insert_tab(&mut self, pos: usize, label: impl Into<TabLabel>) {
+        self.faces.insert(pos, TabFace::new(label.into()));
         self.lru_order.push(pos);
         self.state.mark_dirty();
     }
 
     pub fn remove_tab(&mut self, idx: usize) {
-        if idx >= self.titles.len() {
+        if idx >= self.faces.len() {
             return;
         }
-        self.titles.remove(idx);
-        self.dirty.remove(idx);
-        self.badges.remove(idx);
-        self.badge_styles.remove(idx);
+        self.faces.remove(idx);
         self.lru_order.retain(|&i| i != idx);
         for v in &mut self.lru_order {
             if *v > idx {
@@ -120,14 +108,14 @@ impl TabBar {
         }
         // Keep `active` on the same tab: removing a tab to its left shifts it.
         // Removing the last tab while it is active moves to the new last tab.
-        if self.active > 0 && (idx < self.active || self.active >= self.titles.len()) {
+        if self.active > 0 && (idx < self.active || self.active >= self.faces.len()) {
             self.active -= 1;
         }
         self.state.mark_dirty();
     }
 
     pub fn set_active(&mut self, idx: usize) {
-        if idx < self.titles.len() {
+        if idx < self.faces.len() {
             self.active = idx;
             self.touch_lru(idx);
             self.state.mark_dirty();
@@ -139,23 +127,32 @@ impl TabBar {
     }
 
     pub fn tab_count(&self) -> usize {
-        self.titles.len()
+        self.faces.len()
     }
 
-    pub fn titles(&self) -> &[String] {
-        &self.titles
+    /// The label of tab `idx`.
+    pub fn label(&self, idx: usize) -> Option<&TabLabel> {
+        self.faces.get(idx).map(|f| &f.label)
     }
 
-    pub fn dirty_flags(&self) -> &[bool] {
-        &self.dirty
+    /// The first tab with `label`.
+    pub fn find(&self, label: &TabLabel) -> Option<usize> {
+        self.faces.iter().position(|f| f.label == *label)
     }
 
-    pub fn badges(&self) -> &[Option<String>] {
-        &self.badges
+    /// Every tab's face, in tab order (for the panel's dropdown).
+    pub(crate) fn faces(&self) -> &[TabFace] {
+        &self.faces
     }
 
-    pub fn badge_styles(&self) -> &[Option<Style>] {
-        &self.badge_styles
+    /// The view title shown on tab `idx` (see [`set_title`](Self::set_title)).
+    pub fn title(&self, idx: usize) -> Option<&str> {
+        self.faces.get(idx).map(|f| f.title.as_str())
+    }
+
+    /// The text tab `idx` shows, badge last (dropdowns, widths).
+    pub fn text(&self, idx: usize) -> Option<String> {
+        self.faces.get(idx).map(TabFace::text)
     }
 
     pub fn lru_order(&self) -> &[usize] {
@@ -167,45 +164,45 @@ impl TabBar {
     }
 
     pub fn set_dirty(&mut self, idx: usize, is_dirty: bool) {
-        if let Some(d) = self.dirty.get_mut(idx) {
-            *d = is_dirty;
-            self.state.mark_dirty();
-        }
+        self.update(idx, |f| &mut f.dirty, is_dirty);
     }
 
+    /// Give tab `idx` another label (a rename).
+    pub fn set_label(&mut self, idx: usize, label: TabLabel) {
+        self.update(idx, |f| &mut f.label, label);
+    }
+
+    /// The view's own title, shown after the label (a terminal's OSC title).
     pub fn set_title(&mut self, idx: usize, title: impl Into<String>) {
-        if let Some(t) = self.titles.get_mut(idx) {
-            *t = title.into();
-            self.state.mark_dirty();
-        }
+        self.update(idx, |f| &mut f.title, title.into());
     }
 
-    /// Set a badge string for a tab (e.g. activity indicator).
+    /// The application's word for the tab's state, shown before the badge.
+    pub fn set_status(&mut self, idx: usize, status: impl Into<String>) {
+        self.update(idx, |f| &mut f.status, status.into());
+    }
+
+    /// Set a badge for a tab (e.g. activity indicator), drawn last.
     /// Use `glyphs().chrome.badge_busy()` etc. for standard glyphs.
     /// Pass `None` to clear.
     pub fn set_badge(&mut self, idx: usize, badge: Option<String>) {
-        if let Some(b) = self.badges.get_mut(idx) {
-            *b = badge;
-            self.state.mark_dirty();
-        }
+        self.update(idx, |f| &mut f.badge, badge);
     }
 
     /// Set badge with a custom style (color). Pass `None` to clear.
     pub fn set_badge_styled(&mut self, idx: usize, badge: Option<String>, style: Option<Style>) {
-        let mut changed = false;
-        if let Some(b) = self.badges.get_mut(idx) {
-            if *b != badge {
-                *b = badge;
-                changed = true;
-            }
-        }
-        if let Some(s) = self.badge_styles.get_mut(idx) {
-            if *s != style {
-                *s = style;
-                changed = true;
-            }
-        }
-        if changed {
+        self.update(idx, |f| &mut f.badge, badge);
+        self.update(idx, |f| &mut f.badge_style, style);
+    }
+
+    /// Set one part of tab `idx`'s face; redraw only when it changed.
+    fn update<T: PartialEq>(&mut self, idx: usize, part: impl Fn(&mut TabFace) -> &mut T, value: T) {
+        let Some(face) = self.faces.get_mut(idx) else {
+            return;
+        };
+        let slot = part(face);
+        if *slot != value {
+            *slot = value;
             self.state.mark_dirty();
         }
     }
@@ -245,6 +242,8 @@ impl View for TabBar {
     }
 }
 
+#[cfg(test)]
+mod face_tests;
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;

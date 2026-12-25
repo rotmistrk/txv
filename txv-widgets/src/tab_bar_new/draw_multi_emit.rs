@@ -4,6 +4,7 @@ use txv_core::prelude::*;
 
 use super::draw_multi_ctx::MultiDrawCtx;
 use super::draw_multi_seg_ctx::SegCtx;
+use super::tab_segment::TabSegment;
 use super::TabBar;
 
 impl TabBar {
@@ -66,29 +67,28 @@ impl TabBar {
         w: u16,
         tab_idx: usize,
         ts: super::tab_style::TabStyle,
-        text: &str,
-        text_len: usize,
+        segment: &TabSegment,
     ) -> u16 {
-        if x + text_len as u16 > w {
+        if x + segment.len as u16 > w {
             return x;
         }
         let style = Style::new(ts.fg, ts.bg);
-        self.state.buffer_mut().print(x, 0, text, style);
-        self.emit_tab_badge(x, tab_idx, ts, text_len);
-        x + text_len as u16
+        self.state.buffer_mut().print(x, 0, &segment.text, style);
+        if let Some(at) = segment.badge_at {
+            self.emit_tab_badge(x + at as u16, tab_idx, ts);
+        }
+        x + segment.len as u16
     }
 
-    fn emit_tab_badge(&mut self, x: u16, tab_idx: usize, ts: super::tab_style::TabStyle, text_len: usize) {
-        let Some(Some(badge)) = self.badges.get(tab_idx) else {
+    /// Draw tab `tab_idx`'s badge at `x` in its own colour.
+    fn emit_tab_badge(&mut self, x: u16, tab_idx: usize, ts: super::tab_style::TabStyle) {
+        let Some(face) = self.faces.get(tab_idx) else {
             return;
         };
-        let Some(Some(bs)) = self.badge_styles.get(tab_idx) else {
+        let (Some(badge), Some(bs)) = (face.badge.clone(), face.badge_style) else {
             return;
         };
-        let badge_len = badge.chars().count() as u16;
-        let badge_x = x + text_len as u16 - badge_len;
         let badge_style = Style::new(bs.fg(), ts.bg);
-        let badge_copy = badge.clone();
-        self.state.buffer_mut().print(badge_x, 0, &badge_copy, badge_style);
+        self.state.buffer_mut().print(x, 0, &badge, badge_style);
     }
 }

@@ -3,6 +3,7 @@
 use txv_core::prelude::*;
 
 use crate::tab_bar::TabBarMode;
+use crate::tab_label::TabLabel;
 use crate::tab_panel::TabPanel;
 
 struct Dummy {
@@ -58,7 +59,7 @@ fn take_active_returns_view() -> Result<(), Box<dyn std::error::Error>> {
 
     let taken = panel.take_active();
     let (title, _) = taken.ok_or("take_active returned None")?;
-    assert_eq!(title, "X");
+    assert_eq!(title, TabLabel::from("X"));
     assert_eq!(panel.tab_count(), 1);
     Ok(())
 }
@@ -151,11 +152,11 @@ fn tab_next_cycles() {
     panel.insert_tab("B", Box::new(Dummy::new()));
     panel.insert_tab("C", Box::new(Dummy::new()));
     panel.set_active(0);
-    assert_eq!(panel.active_title(), Some("A"));
+    assert_eq!(panel.active_label().map(|l| l.kind()), Some("A"));
     panel.tab_next();
-    assert_eq!(panel.active_title(), Some("B"));
+    assert_eq!(panel.active_label().map(|l| l.kind()), Some("B"));
     panel.tab_next();
-    assert_eq!(panel.active_title(), Some("C"));
+    assert_eq!(panel.active_label().map(|l| l.kind()), Some("C"));
 }
 
 #[test]
@@ -165,9 +166,9 @@ fn close_tab_by_title() {
     panel.set_bounds(Rect::new(0, 0, 80, 24));
     panel.insert_tab("X", Box::new(Dummy::new()));
     panel.insert_tab("Y", Box::new(Dummy::new()));
-    assert!(panel.close_tab_by_title("X"));
+    assert!(panel.close_tab(&TabLabel::from("X")));
     assert_eq!(panel.tab_count(), 1);
-    assert_eq!(panel.active_title(), Some("Y"));
+    assert_eq!(panel.active_label().map(|l| l.kind()), Some("Y"));
 }
 
 #[test]
@@ -177,9 +178,9 @@ fn focus_tab_by_title() {
     panel.set_bounds(Rect::new(0, 0, 80, 24));
     panel.insert_tab("A", Box::new(Dummy::new()));
     panel.insert_tab("B", Box::new(Dummy::new()));
-    assert!(panel.focus_tab_by_title("A"));
-    assert_eq!(panel.active_title(), Some("A"));
-    assert!(!panel.focus_tab_by_title("Z"));
+    assert!(panel.focus_tab(&TabLabel::from("A")));
+    assert_eq!(panel.active_label().map(|l| l.kind()), Some("A"));
+    assert!(!panel.focus_tab(&TabLabel::from("Z")));
 }
 
 #[test]
