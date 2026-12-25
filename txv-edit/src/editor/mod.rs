@@ -17,6 +17,8 @@ mod dispatch_yank;
 mod editing;
 mod editing_insert;
 mod editing_lines;
+#[cfg(test)]
+mod editing_utf8_tests;
 pub mod ephemeral;
 pub mod ephemeral_range;
 pub mod ex;

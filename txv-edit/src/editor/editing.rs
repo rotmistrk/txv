@@ -95,11 +95,11 @@ impl Editor {
         if self.cursor_col > 0 {
             let count = self.softtab_back_count();
             for _ in 0..count {
+                // Columns count characters; delete_at turns them into the
+                // character's whole byte range.
                 self.cursor_col -= 1;
-                let offset = self.buf().line_col_to_offset(self.cursor_line, self.cursor_col);
-                if let Some(offset) = offset {
-                    self.buf().delete(offset, offset + 1);
-                }
+                let (line, col) = (self.cursor_line, self.cursor_col);
+                self.buf().delete_at(line, col, line, col + 1);
             }
         } else if self.cursor_line > 0 {
             let prev_len = self.buf().line_len(self.cursor_line - 1);
@@ -116,7 +116,7 @@ impl Editor {
     fn softtab_back_count(&self) -> usize {
         let line = self.buf().line(self.cursor_line).unwrap_or_default();
         let col = self.cursor_col;
-        if col == 0 || !line[..col].chars().all(|c| c == ' ') {
+        if col == 0 || !line.chars().take(col).all(|c| c == ' ') {
             return 1;
         }
         let tw = self.options.tab_width();
