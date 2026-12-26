@@ -5,6 +5,7 @@
 use txv_core::prelude::*;
 
 use super::draw::truncate_title;
+use super::face_columns::FaceColumns;
 use crate::tab_label::TabLabel;
 
 /// Longest kind shown, in characters (a file name can be a tab's kind).
@@ -22,6 +23,8 @@ pub(crate) struct TabFace {
     pub(crate) title: String,
     /// The application's word for the tab's state (`working`).
     pub(crate) status: String,
+    /// The status word's colour (`None`: the tab's own).
+    pub(crate) status_style: Option<Style>,
     pub(crate) badge: Option<String>,
     pub(crate) badge_style: Option<Style>,
     pub(crate) dirty: bool,
@@ -33,6 +36,7 @@ impl TabFace {
             label,
             title: String::new(),
             status: String::new(),
+            status_style: None,
             badge: None,
             badge_style: None,
             dirty: false,
@@ -41,6 +45,11 @@ impl TabFace {
 
     /// Everything but the badge: `kind│name│title •` and `│status`.
     pub(crate) fn text_without_badge(&self) -> String {
+        format!("{}{}", self.head(), self.status_text())
+    }
+
+    /// `kind│name│title •`: the label, the view's title and the dirty mark.
+    pub(crate) fn head(&self) -> String {
         let sep = glyphs().chrome().label_separator();
         let mut parts = vec![truncate_title(self.label.kind(), KIND_MAX)];
         if let Some(name) = self.label.name() {
@@ -53,11 +62,27 @@ impl TabFace {
         if self.dirty {
             text.push_str(" •");
         }
-        if !self.status.is_empty() {
-            text.push_str(sep);
-            text.push_str(&self.status);
-        }
         text
+    }
+
+    /// `│status`, or "" without a status.
+    pub(crate) fn status_text(&self) -> String {
+        match self.status.is_empty() {
+            true => String::new(),
+            false => format!("{}{}", glyphs().chrome().label_separator(), self.status),
+        }
+    }
+
+    /// Where the status word and the badge start in `head` + `status_text`
+    /// + `badge_text`, counted from `start`, and the word's length.
+    pub(crate) fn columns(&self, start: usize) -> FaceColumns {
+        let head = start + self.head().chars().count();
+        let sep = glyphs().chrome().label_separator().chars().count();
+        let status = (!self.status.is_empty()).then(|| (head + sep, self.status.chars().count()));
+        let after = head + self.status_text().chars().count();
+        // The badge text starts with a space; the glyph comes after it.
+        let badge = self.badge.as_ref().filter(|b| !b.is_empty()).map(|_| after + 1);
+        FaceColumns { status, badge }
     }
 
     /// The badge as drawn after the text (with its leading space), or "".

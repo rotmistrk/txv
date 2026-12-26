@@ -9,12 +9,14 @@ use txv_core::prelude::*;
 mod badge_render_ctx;
 mod display;
 mod draw;
+mod draw_colored;
 mod draw_multi;
 mod draw_multi_badge;
 mod draw_multi_ctx;
 mod draw_multi_emit;
 mod draw_multi_seg_ctx;
 mod dropdown;
+mod face_columns;
 mod tab_bar_fill;
 mod tab_bar_palette;
 mod tab_face;
@@ -180,6 +182,11 @@ impl TabBar {
     /// The application's word for the tab's state, shown before the badge.
     pub fn set_status(&mut self, idx: usize, status: impl Into<String>) {
         self.update(idx, |f| &mut f.status, status.into());
+    }
+
+    /// The status word's colour (`None`: the tab's own), e.g. the badge's.
+    pub fn set_status_style(&mut self, idx: usize, style: Option<Style>) {
+        self.update(idx, |f| &mut f.status_style, style);
     }
 
     /// Set a badge for a tab (e.g. activity indicator), drawn last.

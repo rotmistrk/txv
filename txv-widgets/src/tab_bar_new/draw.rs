@@ -77,20 +77,25 @@ impl TabBar {
         self.draw_count_badge_part(x, w, &ctx, &count_badge, badge_len);
     }
 
-    /// ` text badge `, with the badge's column recorded.
+    /// ` text badge` (a space after the text when there is no badge), with
+    /// the status word's and the badge's columns recorded.
     fn build_single_label(&self) -> TabSegment {
-        let (body, badge) = match self.faces.get(self.active) {
-            Some(face) => (face.text_without_badge(), face.badge_text()),
-            None => (String::new(), String::new()),
+        let Some(face) = self.faces.get(self.active) else {
+            return TabSegment::default();
         };
-        let badge_at = (!badge.is_empty()).then_some(1 + body.chars().count() + 1);
-        let text = format!(" {body}{badge} ");
+        let badge = face.badge_text();
+        let back = if badge.is_empty() {
+            " "
+        } else {
+            ""
+        };
+        let text = format!(" {}{badge}{back}", face.text_without_badge());
         let len = text.chars().count();
         TabSegment {
             order_idx: 0,
             text,
             len,
-            badge_at,
+            columns: face.columns(1),
         }
     }
 
@@ -117,8 +122,8 @@ impl TabBar {
         if x + tab_end <= w {
             let shown: String = label.text.chars().take(tab_end as usize).collect();
             self.state.buffer_mut().print(x, 0, &shown, style);
-            if let Some(at) = label.badge_at.filter(|at| (*at as u16) < tab_end) {
-                self.draw_badge_on_tab(x + at as u16, ts.bg);
+            if label.len as u16 <= tab_end {
+                self.emit_colored_parts(x, self.active, ts.bg, label.columns);
             }
             x += tab_end;
         }
@@ -128,18 +133,6 @@ impl TabBar {
             x += ctx.tr_len;
         }
         x
-    }
-
-    /// The active tab's badge at `x`, in its own colour.
-    fn draw_badge_on_tab(&mut self, x: u16, tab_bg: Color) {
-        let Some(face) = self.faces.get(self.active) else {
-            return;
-        };
-        let (Some(badge), Some(bs)) = (face.badge.clone(), face.badge_style) else {
-            return;
-        };
-        let badge_style = Style::new(bs.fg(), tab_bg);
-        self.state.buffer_mut().print(x, 0, &badge, badge_style);
     }
 
     fn draw_count_badge_part(&mut self, mut x: u16, w: u16, ctx: &SingleCtx, badge: &str, badge_len: u16) {

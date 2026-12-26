@@ -83,3 +83,57 @@ fn a_long_kind_is_cut_too() {
     let text = bar.text(0).unwrap();
     assert!(text.ends_with('…') && text.chars().count() == 60, "{text}");
 }
+
+fn cell_at(bar: &TabBar, text: &str) -> (usize, Style) {
+    let shown = row(bar);
+    let col = shown
+        .chars()
+        .collect::<Vec<_>>()
+        .windows(text.chars().count())
+        .position(|w| w.iter().collect::<String>() == text)
+        .unwrap_or_else(|| panic!("{text:?} not in {shown:?}"));
+    (col, bar.buffer().cell(u16::try_from(col).unwrap(), 0).style())
+}
+
+#[test]
+fn the_status_word_takes_its_own_colour() {
+    let mut bar = agent_bar();
+    let waiting = Style::default().with_fg(Color::Ansi(3));
+    bar.set_status_style(0, Some(waiting));
+    bar.set_bounds(Rect::new(0, 0, 80, 1));
+    bar.draw();
+    assert_eq!(cell_at(&bar, "working").1.fg(), Color::Ansi(3));
+    assert_ne!(
+        cell_at(&bar, "Kiro").1.fg(),
+        Color::Ansi(3),
+        "the rest keeps the tab's colour"
+    );
+}
+
+#[test]
+fn nothing_pads_a_badge_before_the_next_tab() {
+    let mut bar = TabBar::new(TabBarMode::Static);
+    bar.add_tab(TabLabel::named("Shell", "0"));
+    bar.add_tab(TabLabel::named("Shell", "1"));
+    bar.add_tab("Log");
+    bar.set_active(0);
+    let idle = Style::default().with_fg(Color::Ansi(3));
+    bar.set_badge_styled(1, Some("○".to_string()), Some(idle));
+    bar.set_bounds(Rect::new(0, 0, 80, 1));
+    bar.draw();
+    let bare = glyphs().chrome().tab_separator_bare();
+    let (col, _) = cell_at(&bar, &format!("○{bare}"));
+    assert!(col > 0, "the badge is followed by the separator itself");
+}
+
+#[test]
+fn an_unnumbered_tab_ends_with_its_badge() {
+    let mut bar = TabBar::new(TabBarMode::Lru);
+    bar.add_tab(TabLabel::named("Shell", "0"));
+    bar.set_active(0);
+    bar.set_badge_styled(0, Some("○".to_string()), Some(Style::default()));
+    let right = glyphs().chrome().tab_right();
+    bar.set_bounds(Rect::new(0, 0, 40, 1));
+    bar.draw();
+    cell_at(&bar, &format!("○{right}"));
+}

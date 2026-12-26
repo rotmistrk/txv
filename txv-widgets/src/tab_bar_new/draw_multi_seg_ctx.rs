@@ -8,6 +8,8 @@ pub(super) struct SegCtx {
     pub(super) hidden_left: usize,
     pub(super) is_active: bool,
     pub(super) prev_active: bool,
+    /// The tab before ends in a badge: no padding between them.
+    pub(super) prev_badge: bool,
     pub(super) cur_bg: Color,
     pub(super) prev_bg: Color,
 }

@@ -44,19 +44,21 @@ impl TabBar {
             self.state.buffer_mut().print(x, 0, tl, cap);
             return x + tl.chars().count() as u16;
         }
-        self.emit_thin_separator(x, seg.cur_bg, ctx, order_idx)
+        self.emit_thin_separator(x, seg, ctx, order_idx)
     }
 
-    fn emit_thin_separator(&mut self, x: u16, cur_bg: Color, ctx: &MultiDrawCtx, order_idx: usize) -> u16 {
+    fn emit_thin_separator(&mut self, x: u16, seg: &SegCtx, ctx: &MultiDrawCtx, order_idx: usize) -> u16 {
         let g = glyphs();
         let active_pos = ctx.order.iter().position(|&i| i == self.active).unwrap_or(0);
         let cur_pos = order_idx + ctx.vis_start;
         let sep = if cur_pos <= active_pos {
             g.chrome().tab_separator_left()
+        } else if seg.prev_badge {
+            g.chrome().tab_separator_bare()
         } else {
             g.chrome().tab_separator()
         };
-        let sep_style = Style::new(self.palette.separator_fg, cur_bg);
+        let sep_style = Style::new(self.palette.separator_fg, seg.cur_bg);
         self.state.buffer_mut().print(x, 0, sep, sep_style);
         x + sep.chars().count() as u16
     }
@@ -74,21 +76,7 @@ impl TabBar {
         }
         let style = Style::new(ts.fg, ts.bg);
         self.state.buffer_mut().print(x, 0, &segment.text, style);
-        if let Some(at) = segment.badge_at {
-            self.emit_tab_badge(x + at as u16, tab_idx, ts);
-        }
+        self.emit_colored_parts(x, tab_idx, ts.bg, segment.columns);
         x + segment.len as u16
-    }
-
-    /// Draw tab `tab_idx`'s badge at `x` in its own colour.
-    fn emit_tab_badge(&mut self, x: u16, tab_idx: usize, ts: super::tab_style::TabStyle) {
-        let Some(face) = self.faces.get(tab_idx) else {
-            return;
-        };
-        let (Some(badge), Some(bs)) = (face.badge.clone(), face.badge_style) else {
-            return;
-        };
-        let badge_style = Style::new(bs.fg(), ts.bg);
-        self.state.buffer_mut().print(x, 0, &badge, badge_style);
     }
 }

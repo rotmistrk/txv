@@ -219,6 +219,7 @@ impl ChromeGlyphs {
             tab_right: "]",
             tab_separator: "|",
             tab_separator_left: "|",
+            tab_separator_bare: "|",
             label_separator: "|",
             dropdown_arrow: "v",
             badge_busy: "*",
@@ -233,6 +234,7 @@ impl ChromeGlyphs {
             tab_right: "│",
             tab_separator: "│",
             tab_separator_left: "│",
+            tab_separator_bare: "│",
             label_separator: "│",
             dropdown_arrow: "▾",
             badge_busy: "◉",
@@ -247,6 +249,7 @@ impl ChromeGlyphs {
             tab_right: "\u{E0B4}",           // Powerline right half-circle
             tab_separator: " \u{E0B1}",      // space + Powerline thin right arrow
             tab_separator_left: "\u{E0B3} ", // Powerline thin left arrow + space
+            tab_separator_bare: "\u{E0B1}",  // the thin right arrow alone
             label_separator: "│",
             dropdown_arrow: "▾",
             badge_busy: "◉",

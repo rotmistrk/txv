@@ -73,6 +73,7 @@ impl TabBar {
     ) -> (u16, Color) {
         let mut prev_bg = ctx.fill_bg;
         let mut prev_active = false;
+        let mut prev_badge = false;
         for (seg_idx, segment) in segments.iter().enumerate() {
             let order_idx = segment.order_idx;
             let tab_idx = ctx.order[order_idx + ctx.vis_start];
@@ -84,6 +85,7 @@ impl TabBar {
                 hidden_left,
                 is_active,
                 prev_active,
+                prev_badge,
                 cur_bg: ts.bg,
                 prev_bg,
             };
@@ -91,6 +93,7 @@ impl TabBar {
             x = self.emit_tab_text(x, w, tab_idx, ts, segment);
             prev_bg = ts.bg;
             prev_active = is_active;
+            prev_badge = segment.columns.badge.is_some();
         }
         (x, prev_bg)
     }
@@ -114,26 +117,29 @@ impl TabBar {
     }
 
     /// The index in front, then the face's text, badge last; padded with
-    /// spaces when there is no index.
+    /// spaces when there is no index (but nothing after a badge).
     fn format_tab_label(&self, display_pos: usize, tab_idx: usize) -> TabSegment {
-        let (body, badge) = match self.faces.get(tab_idx) {
-            Some(face) => (face.text_without_badge(), face.badge_text()),
-            None => (String::new(), String::new()),
+        let Some(face) = self.faces.get(tab_idx) else {
+            return TabSegment::default();
         };
-        let (front, back) = match self.number_label(display_pos, tab_idx) {
-            Some(c) => (c.to_string(), ""),
-            None => (" ".to_string(), " "),
+        let front = match self.number_label(display_pos, tab_idx) {
+            Some(c) => c.to_string(),
+            None => " ".to_string(),
         };
-        let before_badge = front.chars().count() + body.chars().count();
-        // The badge text starts with a space; the glyph comes after it.
-        let badge_at = (!badge.is_empty()).then_some(before_badge + 1);
-        let text = format!("{front}{body}{badge}{back}");
+        let badge = face.badge_text();
+        let back = if front == " " && badge.is_empty() {
+            " "
+        } else {
+            ""
+        };
+        let columns = face.columns(front.chars().count());
+        let text = format!("{front}{}{badge}{back}", face.text_without_badge());
         let len = text.chars().count();
         TabSegment {
             order_idx: 0,
             text,
             len,
-            badge_at,
+            columns,
         }
     }
 
