@@ -1,5 +1,8 @@
 # txv — TUI framework Makefile
 
+# Build output goes outside the checkout: ./target links to it (hooks/build-dir.sh).
+BUILD_DIR := $(shell hooks/build-dir.sh)
+
 .PHONY: all test lint check fmt hook clean
 
 all: check test lint
